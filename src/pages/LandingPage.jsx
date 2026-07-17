@@ -3,12 +3,12 @@ import { useNavigate } from 'react-router-dom'
 import { STATUS_CONFIG } from '../utils/constants'
 
 const FEATURES = [
-  { icon: '⚡', title: 'Lightning Fast',    desc: 'FastAPI backend with sub-100ms response times and async PostgreSQL.' },
-  { icon: '🔐', title: 'JWT Auth',          desc: 'Secure authentication with bcrypt hashing and token management.' },
-  { icon: '🏗️', title: 'Team Workspaces',  desc: 'Invite teammates by email, assign tasks, and collaborate in real time.' },
-  { icon: '📋', title: 'Kanban Boards',     desc: 'Drag-and-drop tasks across To Do, In Progress, and Done columns.' },
-  { icon: '🎯', title: 'Task Assignment',   desc: 'Assign tasks to specific team members and track individual workloads.' },
-  { icon: '🐳', title: 'Docker Ready',      desc: 'One-command deployment with Docker Compose and PostgreSQL.' },
+  { icon: '⚡', title: 'FastAPI Backend',    desc: 'Built on FastAPI with PostgreSQL for fast, reliable performance.' },
+  { icon: '🔐', title: 'JWT Authentication', desc: 'Secure login with bcrypt password hashing and token-based auth.' },
+  { icon: '🏗️', title: 'Team Collaboration', desc: 'Create teams, invite members by email, and work together on projects.' },
+  { icon: '📋', title: 'Kanban Boards',      desc: 'Organize tasks across To Do, In Progress, and Done columns.' },
+  { icon: '🎯', title: 'Task Assignment',    desc: 'Assign tasks to team members and track who is working on what.' },
+  { icon: '🐳', title: 'Docker Support',     desc: 'Run the whole stack locally with Docker Compose.' },
 ]
 
 export default function LandingPage() {
@@ -66,7 +66,7 @@ export default function LandingPage() {
           <span style={{ background:'linear-gradient(135deg,var(--accent) 0%,var(--teal) 60%,var(--accent-2) 100%)', backgroundSize:'200% 200%', animation:'gradShift 4s ease infinite', WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent' }}>like a pro.</span>
         </h1>
         <p className="a-fadeup" style={{ fontSize:19, color:'var(--text-2)', lineHeight:1.75, maxWidth:620, margin:'0 auto 52px', animationDelay:'.2s' }}>
-          A Jira-inspired task management platform. Organize sprints, invite your team, assign tasks, and ship faster with visual Kanban boards.
+          Task management for teams. Organize sprints, assign tasks, and track progress with Kanban boards.
         </p>
         <div className="a-fadeup" style={{ display:'flex', gap:14, justifyContent:'center', flexWrap:'wrap', animationDelay:'.28s' }}>
           <button className="btn-primary" onClick={() => navigate('/register')} style={{ fontSize:16, padding:'14px 36px', borderRadius:12 }}>
@@ -130,7 +130,7 @@ export default function LandingPage() {
       <section style={{ position:'relative', zIndex:1, maxWidth:1160, margin:'0 auto 120px', padding:'0 24px' }}>
         <div style={{ textAlign:'center', marginBottom:64 }}>
           <h2 className="a-fadeup" style={{ fontSize:'clamp(32px,5vw,52px)', fontWeight:800, fontFamily:"'Syne',sans-serif", marginBottom:16 }}>Everything to ship faster</h2>
-          <p className="a-fadeup" style={{ fontSize:17, color:'var(--text-2)', animationDelay:'.08s' }}>Built by developers, for developers. No fluff, just powerful features.</p>
+          <p className="a-fadeup" style={{ fontSize:17, color:'var(--text-2)', animationDelay:'.08s' }}>Open source task management built with FastAPI and React.</p>
         </div>
         <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(310px,1fr))', gap:18 }}>
           {FEATURES.map((f, i) => (
@@ -148,8 +148,8 @@ export default function LandingPage() {
       {/* ── CTA ── */}
       <section style={{ position:'relative', zIndex:1, textAlign:'center', padding:'80px 24px 140px' }}>
         <div style={{ display:'inline-block', padding:'64px 88px', borderRadius:28, border:'1px solid var(--border-2)', background:'linear-gradient(135deg,rgba(124,109,250,.07) 0%,rgba(0,229,179,.03) 100%)', maxWidth:700 }}>
-          <h2 style={{ fontSize:'clamp(32px,5vw,48px)', fontWeight:800, fontFamily:"'Syne',sans-serif", marginBottom:16 }}>Ready to flow?</h2>
-          <p style={{ fontSize:17, color:'var(--text-2)', marginBottom:40, lineHeight:1.6 }}>Join the future of project management. Free, open source, and built with FastAPI.</p>
+          <h2 style={{ fontSize:'clamp(32px,5vw,48px)', fontWeight:800, fontFamily:"'Syne',sans-serif", marginBottom:16 }}>Get started</h2>
+          <p style={{ fontSize:17, color:'var(--text-2)', marginBottom:40, lineHeight:1.6 }}>Free and open source. Built with FastAPI and React.</p>
           <div style={{ display:'flex', gap:14, justifyContent:'center', flexWrap:'wrap' }}>
             <button className="btn-primary" onClick={() => navigate('/register')} style={{ fontSize:16, padding:'14px 40px' }}>Create Free Account →</button>
             <button className="btn-ghost" onClick={() => navigate('/login')} style={{ fontSize:16, padding:'14px 28px' }}>Sign In</button>

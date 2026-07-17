@@ -41,7 +41,6 @@ export default function App() {
             <Route path="/teams" element={<TeamsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
 
-            {/* 🔥 ESTAS DEBEN IR AQUÍ */}
             <Route path="/backlog" element={<BacklogPage />} />
             <Route path="/calendar" element={<CalendarPage />} />
           </Route>
