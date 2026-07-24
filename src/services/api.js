@@ -1,4 +1,4 @@
-const BASE = import.meta.env.VITE_API_URL || 'https://taskflow-backend-nhsr.onrender.com'
+const BASE = import.meta.env.VITE_API_URL || 'https://taskflowbackend-production-9cd3.up.railway.app'
 
 const getToken = () => localStorage.getItem('taskflow_token')
 

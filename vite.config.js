@@ -7,7 +7,7 @@ export default defineConfig({
     port: 3000,
     proxy: {
       '/api': {
-        target: 'https://taskflow-backend-nhsr.onrender.com',
+        target: 'https://taskflowbackend-production-9cd3.up.railway.app',
         changeOrigin: true,
         rewrite: path => path.replace(/^\/api/, '')
       }
