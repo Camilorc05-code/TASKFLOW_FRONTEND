@@ -4,15 +4,14 @@ const Ctx = createContext(null)
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => localStorage.getItem('taskflow_user'))
-  const [token] = useState(() => localStorage.getItem('taskflow_token'))
+  const [token, setToken] = useState(() => localStorage.getItem('taskflow_token'))
 
   const logIn = (username, accessToken) => {
     localStorage.setItem('taskflow_user', username)
     localStorage.setItem('taskflow_token', accessToken)
 
     setUser(username)
-
-    window.location.href = '/dashboard'
+    setToken(accessToken)
   }
 
   const updateUser = (username) => {
@@ -25,6 +24,7 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('taskflow_token')
 
     setUser(null)
+    setToken(null)
 
     window.location.href = '/'
   }

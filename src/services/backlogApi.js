@@ -1,4 +1,5 @@
-const BASE = import.meta.env.VITE_API_URL
+import { apiFetch } from './config'
+
 const getToken = () => localStorage.getItem('taskflow_token')
 
 async function req(endpoint, options = {}) {
@@ -8,7 +9,7 @@ async function req(endpoint, options = {}) {
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...options.headers,
   }
-  const res = await fetch(`${BASE}${endpoint}`, { ...options, headers })
+  const res = await apiFetch(endpoint, { ...options, headers })
   if (res.status === 204) return null
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data.detail || `Error ${res.status}`)

@@ -19,9 +19,13 @@ export default function LoginPage() {
     setLoading(true)
     try {
       const data = await login(form.email, form.password)
-     logIn(data.user.username, data.access_token)
+      logIn(data.user.username, data.access_token)
       toast(`Welcome back, ${data.user.username}! 🎉`)
-       navigate('/dashboard')
+
+      // Si venía de una invitación, continuar ese flujo.
+      const pendingInvite = localStorage.getItem('taskflow_pending_invite')
+      if (pendingInvite) navigate(`/invite/accept?token=${pendingInvite}`)
+      else navigate('/dashboard')
     } catch (e) { toast(e.message, 'error') }
     finally { setLoading(false) }
   }
@@ -78,7 +82,7 @@ function ForgotPassword({ onBack }) {
     setLoading(true)
     try {
       const res = await requestPasswordReset(email)
-      toast('Reset token generated!')
+      toast(res.message || 'If that email exists, a reset link was sent')
       if (res.reset_token) setToken(res.reset_token)
       setStep(2)
     } catch (e) { toast(e.message, 'error') }
@@ -100,7 +104,7 @@ function ForgotPassword({ onBack }) {
   return (
     <AuthShell
       title="Reset Password"
-      sub={step === 1 ? 'We will generate a reset token for you' : 'Enter your new password'}>
+      sub={step === 1 ? 'We will send a reset link to your email' : 'Enter the token from the email and your new password'}>
       <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
         {step === 1 ? (
           <>
@@ -109,11 +113,15 @@ function ForgotPassword({ onBack }) {
               onChange={e => setEmail(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleRequest()} autoFocus />
             <button className="btn-primary" onClick={handleRequest} disabled={loading}>
-              {loading ? <Spinner size={16} color="#fff" /> : 'Send Reset Token →'}
+              {loading ? <Spinner size={16} color="#fff" /> : 'Send Reset Link →'}
             </button>
           </>
         ) : (
           <>
+            <p style={{ fontSize:13, color:'var(--text-2)', lineHeight:1.5 }}>
+              If an account exists for <strong>{email}</strong>, you will receive an email with a reset
+              token. Paste it below.
+            </p>
             <label className="label">Reset Token</label>
             <input className="input" placeholder="Paste your reset token here" value={token}
               onChange={e => setToken(e.target.value)} />

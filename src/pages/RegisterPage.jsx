@@ -19,8 +19,7 @@ export default function RegisterPage() {
       await register(form)
       toast('Account created! Sign in to get started 🚀')
       navigate('/login')
-    } catch (e) { toast(e.message, 'error') }
-    finally { setLoading(false) }
+    } catch (e) { toast(e.message, 'error') }    finally { setLoading(false) }
   }
 
   return (

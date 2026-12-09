@@ -12,6 +12,7 @@ export default function TaskForm({ task, teams = [], members = [], onClose, onSa
     status:      task?.status      || 'todo',
     priority:    task?.priority    || 'medium',
     team_id:     task?.team_id     || '',
+    project_id:  task?.project_id  || '',
     assigned_to: task?.assigned_to || '',
     due_date:    task?.due_date ? task.due_date.split('T')[0] : '',
   })
@@ -24,6 +25,7 @@ export default function TaskForm({ task, teams = [], members = [], onClose, onSa
       const payload = {
         ...form,
         team_id:     form.team_id     ? Number(form.team_id)     : null,
+        project_id:  form.project_id  ? Number(form.project_id)  : null,
         assigned_to: form.assigned_to ? Number(form.assigned_to) : null,
         due_date:    form.due_date    || null,
       }

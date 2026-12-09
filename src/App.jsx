@@ -18,6 +18,7 @@ import NotFoundPage from './pages/NotFoundPage'
 import BacklogPage from './pages/BacklogPage'
 import CalendarPage from './pages/CalendarPage'
 import AcceptInvitePage from './pages/AcceptInvitePage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
 
 export default function App() {
   return (
@@ -29,6 +30,7 @@ export default function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
 
           {/* INVITE (fuera del layout porque puede entrar gente sin login) */}
           <Route path="/invite/accept" element={<AcceptInvitePage />} />

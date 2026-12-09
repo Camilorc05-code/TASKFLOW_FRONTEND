@@ -1,4 +1,5 @@
-const BASE = import.meta.env.VITE_API_URL
+import { apiFetch, apiUrl } from './config'
+
 const getToken = () => localStorage.getItem('taskflow_token')
 
 async function req(endpoint, options = {}) {
@@ -8,7 +9,7 @@ async function req(endpoint, options = {}) {
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...options.headers,
   }
-  const res = await fetch(`${BASE}${endpoint}`, { ...options, headers })
+  const res = await apiFetch(endpoint, { ...options, headers })
   if (res.status === 204) return null
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data.detail || `Error ${res.status}`)
@@ -17,27 +18,27 @@ async function req(endpoint, options = {}) {
 
 // Auth
 export const login = async (email, password) => {
-  const res = await fetch(`${BASE}/login`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      email,
-      password
+  let res
+  try {
+    res = await apiFetch('/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
     })
-  });
-
-  if (!res.ok) {
-    const e = await res.json().catch(() => ({}));
-    throw new Error(e.detail || 'Login failed');
+  } catch (e) {
+    throw new Error(e.message)
   }
 
-  return res.json();
-};
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}))
+    throw new Error(e.detail || 'Login failed')
+  }
+
+  return res.json()
+}
 export const register = (data) => req('/register', { method: 'POST', body: JSON.stringify(data) })
 export const changePassword = (data) => req('/change-password', { method: 'POST', body: JSON.stringify(data) })
-export const updateProfile = (data) =>req('/users/me', {method: 'PUT', body: JSON.stringify(data)})
+export const updateProfile = (data) => req('/users/me', { method: 'PUT', body: JSON.stringify(data) })
 export const requestPasswordReset = (email) => req('/reset-password/request', { method: 'POST', body: JSON.stringify({ email }) })
 export const confirmPasswordReset = (token, new_password) => req('/reset-password/confirm', { method: 'POST', body: JSON.stringify({ token, new_password }) })
 
@@ -52,7 +53,7 @@ export const getTeams = () => req('/teams/')
 export const createTeam = (data) => req('/teams/', { method: 'POST', body: JSON.stringify(data) })
 export const getTeamMembers = (id) => req(`/teams/${id}/members`)
 export const inviteMember = (teamId, email) => req(`/teams/${teamId}/invite`, { method: 'POST', body: JSON.stringify({ email }) })
-export const acceptInvite = (token) => req(`/teams/invites/accept?token=${token}`, { method: 'POST' })
+export const acceptInvite = (token) => req(`/teams/invites/accept?token=${encodeURIComponent(token)}`, { method: 'POST' })
 export const removeMember = (teamId, userId) => req(`/teams/${teamId}/members/${userId}`, { method: 'DELETE' })
 
 // Team Projects

@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Spinner from '../components/ui/Spinner'
-
-const BASE = import.meta.env.VITE_API_URL || 'https://taskflow-backend-nhsr.onrender.com'
+import { apiFetch } from '../services/config'
 
 export default function AcceptInvitePage() {
   const [params]        = useSearchParams()
@@ -31,7 +30,7 @@ export default function AcceptInvitePage() {
     setStatus('loading')
     try {
       const authToken = localStorage.getItem('taskflow_token')
-      const res = await fetch(`${BASE}/teams/invites/accept?token=${t}`, {
+      const res = await apiFetch(`/teams/invites/accept?token=${encodeURIComponent(t)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
       })

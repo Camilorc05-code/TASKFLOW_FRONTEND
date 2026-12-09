@@ -7,11 +7,11 @@ import { PRIORITY_CONFIG, STATUS_CONFIG } from '../utils/constants'
 import Modal   from '../components/ui/Modal'
 import Spinner from '../components/ui/Spinner'
 import Avatar  from '../components/ui/Avatar'
+import { apiFetch } from '../services/config'
 
-const BASE = import.meta.env.VITE_API_URL || 'https://taskflow-backend-nhsr.onrender.com'
 const authFetch = async (url, opts = {}) => {
   const token = localStorage.getItem('taskflow_token')
-  const res = await fetch(`${BASE}${url}`, {
+  const res = await apiFetch(url, {
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     ...opts,
   })
