@@ -1,5 +1,4 @@
-const BASE = import.meta.env.VITE_API_URL || 'https://taskflowbackend-production-9cd3.up.railway.app'
-
+const BASE = import.meta.env.VITE_API_URL
 const getToken = () => localStorage.getItem('taskflow_token')
 
 async function req(endpoint, options = {}) {
