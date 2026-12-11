@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router-dom'
 
 import { AuthProvider } from './context/AuthContext'
 import { ToastProvider } from './context/ToastContext'
+import { ConfirmProvider } from './context/ConfirmContext'
 
 import AppLayout from './components/layout/AppLayout'
 
@@ -24,33 +25,35 @@ export default function App() {
   return (
     <AuthProvider>
       <ToastProvider>
-        <Routes>
+        <ConfirmProvider>
+          <Routes>
 
-          {/* PUBLIC ROUTES */}
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/reset-password" element={<ResetPasswordPage />} />
+            {/* PUBLIC ROUTES */}
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
 
-          {/* INVITE (fuera del layout porque puede entrar gente sin login) */}
-          <Route path="/invite/accept" element={<AcceptInvitePage />} />
+            {/* INVITE (fuera del layout porque puede entrar gente sin login) */}
+            <Route path="/invite/accept" element={<AcceptInvitePage />} />
 
-          {/* APP LAYOUT (SIDEBAR SIEMPRE AQUÍ) */}
-          <Route element={<AppLayout />}>
-            <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/board" element={<BoardPage />} />
-            <Route path="/tasks" element={<TasksPage />} />
-            <Route path="/teams" element={<TeamsPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
+            {/* APP LAYOUT (SIDEBAR SIEMPRE AQUÍ) */}
+            <Route element={<AppLayout />}>
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/board" element={<BoardPage />} />
+              <Route path="/tasks" element={<TasksPage />} />
+              <Route path="/teams" element={<TeamsPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
 
-            <Route path="/backlog" element={<BacklogPage />} />
-            <Route path="/calendar" element={<CalendarPage />} />
-          </Route>
+              <Route path="/backlog" element={<BacklogPage />} />
+              <Route path="/calendar" element={<CalendarPage />} />
+            </Route>
 
-          {/* 404 */}
-          <Route path="*" element={<NotFoundPage />} />
+            {/* 404 */}
+            <Route path="*" element={<NotFoundPage />} />
 
-        </Routes>
+          </Routes>
+        </ConfirmProvider>
       </ToastProvider>
     </AuthProvider>
   )

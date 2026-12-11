@@ -396,3 +396,30 @@ a{text-decoration:none;color:inherit}
     display: none !important;
   }
 }
+
+/* ══════════════════════════════════════════════════════════
+   ACCESIBILIDAD
+   ══════════════════════════════════════════════════════════ */
+.skip-link{
+  position:absolute;left:-9999px;top:0;z-index:10000;
+  background:var(--accent);color:#fff;padding:10px 16px;
+  border-radius:0 0 10px 0;font-size:14px;font-weight:600;
+}
+.skip-link:focus{left:0}
+
+/* Foco visible para navegación con teclado */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:focus:not(:focus-visible){outline:none}
+
+@media (max-width: 520px){
+  .form-grid-3{grid-template-columns:1fr 1fr!important}
+}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{
+    animation-duration:.001ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.001ms!important;
+    scroll-behavior:auto!important;
+  }
+}

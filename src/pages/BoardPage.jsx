@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { updateTask, deleteTask } from '../services/api'
 import { useToast } from '../context/ToastContext'
+import { useConfirm } from '../context/ConfirmContext'
 import { useTasks } from '../hooks/useTasks'
 import { useTeams } from '../hooks/useTeams'
 import { STATUS_CONFIG } from '../utils/constants'
@@ -11,7 +12,8 @@ import Spinner from '../components/ui/Spinner'
 
 export default function BoardPage() {
   const { toast } = useToast()
-  const { tasks, loading, refresh } = useTasks()
+  const confirm   = useConfirm()
+  const { tasks, loading, error, refresh } = useTasks()
   const { teams } = useTeams()
   const [dragTask, setDragTask]         = useState(null)
   const [editTask, setEditTask]         = useState(null)
@@ -20,15 +22,33 @@ export default function BoardPage() {
 
   const byStatus = s => tasks.filter(t => t.status === s)
 
-  const handleDrop = async (status) => {
-    if (!dragTask || dragTask.status === status) { setDragTask(null); return }
-    try { await updateTask(dragTask.id, { ...dragTask, status }); toast(`Moved to ${STATUS_CONFIG[status].label}`); refresh() }
-    catch (e) { toast(e.message, 'error') }
-    setDragTask(null)
+  const moveTask = async (task, status) => {
+    if (!task || task.status === status) return
+    try {
+      // Solo enviamos el campo que cambia; el backend conserva el resto.
+      await updateTask(task.id, { status })
+      toast(`Moved to ${STATUS_CONFIG[status].label}`)
+      refresh()
+    } catch (e) { toast(e.message, 'error') }
   }
 
+  const handleDrop = async (status) => {
+    const task = dragTask
+    setDragTask(null)
+    await moveTask(task, status)
+  }
+
+  const handleStatusChange = (task, status) => moveTask(task, status)
+
   const handleDelete = async (id) => {
-    if (!confirm('Delete this task?')) return
+    const task = tasks.find(t => t.id === id)
+    const ok = await confirm({
+      title: 'Delete task',
+      message: task ? `Delete "${task.title}"? This cannot be undone.` : 'Delete this task? This cannot be undone.',
+      confirmLabel: 'Delete',
+      danger: true,
+    })
+    if (!ok) return
     try { await deleteTask(id); toast('Task deleted'); refresh() }
     catch (e) { toast(e.message, 'error') }
   }
@@ -53,6 +73,12 @@ export default function BoardPage() {
         </button>
       </div>
 
+      {error && (
+        <div role="alert" style={{ margin:'12px 24px 0', padding:'11px 14px', borderRadius:10, background:'rgba(255,84,112,.08)', border:'1px solid rgba(255,84,112,.25)', color:'var(--red)', fontSize:13 }}>
+          {error} <button type="button" className="btn-ghost" onClick={refresh} style={{ marginLeft:10, fontSize:12 }}>Retry</button>
+        </div>
+      )}
+
       {/* Columnas — scroll horizontal en móvil */}
       <div className="kanban-board" style={{ flex:1, display:'flex', gap:16, padding:'18px 24px', overflowX:'auto', overflowY:'hidden', WebkitOverflowScrolling:'touch' }}>
         {Object.keys(STATUS_CONFIG).map((status, i) => (
@@ -64,6 +90,7 @@ export default function BoardPage() {
               onDelete={handleDelete}
               onDrop={handleDrop}
               onDragStart={setDragTask}
+              onStatusChange={handleStatusChange}
               onAddTask={s => { setCreateStatus(s); setShowCreate(true) }}
             />
           </div>

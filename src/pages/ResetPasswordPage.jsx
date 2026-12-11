@@ -15,7 +15,10 @@ export default function ResetPasswordPage() {
   const [confirm, setConfirm] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const handleSubmit = async () => {
+  const mismatch = confirm && password !== confirm
+
+  const handleSubmit = async (event) => {
+    event?.preventDefault()
     if (!token) { toast('Reset token is missing', 'warn'); return }
     if (!password) { toast('Enter a new password', 'warn'); return }
     if (password.length < 6) { toast('Password must be at least 6 characters', 'warn'); return }
@@ -35,31 +38,39 @@ export default function ResetPasswordPage() {
 
   return (
     <AuthShell title="Choose a new password" sub="Your reset link is valid for a limited time">
-      <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
+      <form onSubmit={handleSubmit} style={{ display:'flex', flexDirection:'column', gap:16 }}>
         <div>
-          <label className="label">Reset Token</label>
-          <input className="input" placeholder="Paste your reset token" value={token}
-            onChange={e => setToken(e.target.value)} />
+          <label className="label" htmlFor="reset-page-token">Reset Token</label>
+          <input id="reset-page-token" className="input" autoComplete="one-time-code" placeholder="Paste your reset token"
+            value={token} onChange={e => setToken(e.target.value)} required />
         </div>
         <div>
-          <label className="label">New Password</label>
-          <input className="input" type="password" placeholder="At least 6 characters" value={password}
-            onChange={e => setPass(e.target.value)} autoFocus />
+          <label className="label" htmlFor="reset-page-password">New Password</label>
+          <input id="reset-page-password" className="input" type="password" autoComplete="new-password"
+            placeholder="At least 6 characters" value={password}
+            onChange={e => setPass(e.target.value)} autoFocus required />
         </div>
         <div>
-          <label className="label">Confirm New Password</label>
-          <input className="input" type="password" placeholder="Repeat new password" value={confirm}
-            onChange={e => setConfirm(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && handleSubmit()} />
+          <label className="label" htmlFor="reset-page-confirm">Confirm New Password</label>
+          <input id="reset-page-confirm" className="input" type="password" autoComplete="new-password"
+            placeholder="Repeat new password" value={confirm}
+            onChange={e => setConfirm(e.target.value)} required
+            aria-invalid={!!mismatch}
+            aria-describedby={mismatch ? 'reset-page-mismatch' : undefined} />
+          {mismatch && (
+            <p id="reset-page-mismatch" role="alert" style={{ fontSize:12, color:'var(--red)', marginTop:5 }}>
+              ⚠ Passwords do not match
+            </p>
+          )}
         </div>
-        <button className="btn-primary" onClick={handleSubmit} disabled={loading}
+        <button type="submit" className="btn-primary" disabled={loading}
           style={{ width:'100%', justifyContent:'center', padding:14 }}>
           {loading ? <Spinner size={18} color="#fff" /> : 'Reset Password'}
         </button>
         <Link to="/login" className="btn-ghost" style={{ justifyContent:'center', textDecoration:'none' }}>
           ← Back to Sign In
         </Link>
-      </div>
+      </form>
     </AuthShell>
   )
 }

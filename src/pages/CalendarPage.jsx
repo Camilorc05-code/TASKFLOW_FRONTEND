@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { getCalendarEvents } from '../services/backlogApi'
 import { useToast } from '../context/ToastContext'
+import { useMobile } from '../hooks/useMobile'
 import Spinner from '../components/ui/Spinner'
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
@@ -25,19 +26,18 @@ export default function CalendarPage() {
   const [loading, setLoading] = useState(true)
   const [selectedDay,   setSelectedDay]   = useState(null)
   const [selectedEvent, setSelectedEvent] = useState(null)
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768)
+  const isMobile = useMobile(768)
 
   // En móvil arrancamos en list view para mejor UX
   const [view, setView] = useState(() => window.innerWidth <= 768 ? 'list' : 'month')
 
+  // Escape cierra el detalle del evento.
   useEffect(() => {
-    const handler = () => {
-      const mobile = window.innerWidth <= 768
-      setIsMobile(mobile)
-    }
-    window.addEventListener('resize', handler)
-    return () => window.removeEventListener('resize', handler)
-  }, [])
+    if (!selectedEvent) return
+    const onKeyDown = (e) => { if (e.key === 'Escape') setSelectedEvent(null) }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [selectedEvent])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -160,7 +160,7 @@ export default function CalendarPage() {
 
             {/* Nav */}
             <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding: isMobile ? '14px 16px' : '16px 20px', borderBottom:'1px solid var(--border)' }}>
-              <button onClick={prevMonth}
+              <button onClick={prevMonth} aria-label="Previous month"
                 style={{ background:'var(--bg-input)', border:'1px solid var(--border)', borderRadius:8, color:'var(--text)', cursor:'pointer', fontSize:18, padding:'6px 12px', transition:'all .15s' }}
                 onMouseEnter={e=>e.currentTarget.style.borderColor='var(--accent)'}
                 onMouseLeave={e=>e.currentTarget.style.borderColor='var(--border)'}>‹</button>
@@ -168,7 +168,7 @@ export default function CalendarPage() {
                 <div style={{ fontSize: isMobile ? 17 : 20, fontWeight:800, fontFamily:"'Syne',sans-serif" }}>{MONTHS[month-1]}</div>
                 <div style={{ fontSize:12, color:'var(--text-2)', marginTop:1 }}>{year}</div>
               </div>
-              <button onClick={nextMonth}
+              <button onClick={nextMonth} aria-label="Next month"
                 style={{ background:'var(--bg-input)', border:'1px solid var(--border)', borderRadius:8, color:'var(--text)', cursor:'pointer', fontSize:18, padding:'6px 12px', transition:'all .15s' }}
                 onMouseEnter={e=>e.currentTarget.style.borderColor='var(--accent)'}
                 onMouseLeave={e=>e.currentTarget.style.borderColor='var(--border)'}>›</button>
@@ -190,7 +190,19 @@ export default function CalendarPage() {
 
                 return (
                   <div key={i}
+                    role={cell.currentMonth ? 'button' : undefined}
+                    tabIndex={cell.currentMonth ? 0 : undefined}
+                    aria-label={cell.currentMonth ? `${MONTHS[month-1]} ${cell.day}, ${evts.length} events` : undefined}
+                    aria-pressed={cell.currentMonth ? isSelect : undefined}
                     onClick={() => cell.currentMonth && setSelectedDay(isSelect ? null : cell)}
+                    onKeyDown={e => {
+                      if (e.target !== e.currentTarget) return
+                      if (!cell.currentMonth) return
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        setSelectedDay(isSelect ? null : cell)
+                      }
+                    }}
                     style={{
                       minHeight: isMobile ? 52 : 82,
                       padding:   isMobile ? '5px 3px' : '8px 5px',
@@ -227,9 +239,10 @@ export default function CalendarPage() {
                             {evts.slice(0,3).map((ev, ei) => {
                               const cfg = EVENT_CFG[ev.type] || EVENT_CFG.task
                               return (
-                                <div key={ei}
+                                <button key={ei} type="button"
+                                  aria-label={`${cfg.label}: ${ev.title}`}
                                   onClick={e => { e.stopPropagation(); setSelectedEvent(ev) }}
-                                  style={{ width:6, height:6, borderRadius:'50%', background:cfg.color, flexShrink:0 }} />
+                                  style={{ width:6, height:6, borderRadius:'50%', background:cfg.color, flexShrink:0, border:'none', padding:0, cursor:'pointer' }} />
                               )
                             })}
                             {evts.length > 3 && <div style={{ width:6, height:6, borderRadius:'50%', background:'var(--text-3)' }} />}
@@ -240,14 +253,15 @@ export default function CalendarPage() {
                         evts.slice(0,2).map((ev, ei) => {
                           const cfg = EVENT_CFG[ev.type] || EVENT_CFG.task
                           return (
-                            <div key={ei}
+                            <button key={ei} type="button"
                               onClick={e => { e.stopPropagation(); setSelectedEvent(ev) }}
                               title={ev.title}
-                              style={{ fontSize:10, padding:'2px 5px', borderRadius:4, background:cfg.bg, color:cfg.color, fontWeight:600, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', cursor:'pointer', lineHeight:1.4 }}
+                              aria-label={`${cfg.label}: ${ev.title}`}
+                              style={{ fontSize:10, padding:'2px 5px', borderRadius:4, background:cfg.bg, color:cfg.color, fontWeight:600, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', cursor:'pointer', lineHeight:1.4, border:'none', textAlign:'left', fontFamily:"'Inter',sans-serif" }}
                               onMouseEnter={e=>e.currentTarget.style.opacity='.75'}
                               onMouseLeave={e=>e.currentTarget.style.opacity='1'}>
                               {cfg.icon} {ev.title}
-                            </div>
+                            </button>
                           )
                         })
                       )}
@@ -276,7 +290,9 @@ export default function CalendarPage() {
                     const cfg  = EVENT_CFG[ev.type] || EVENT_CFG.task
                     const sdot = STATUS_DOT[ev.status] || '#8891b0'
                     return (
-                      <div key={i} onClick={() => setSelectedEvent(ev)}
+                      <div key={i} role="button" tabIndex={0} onClick={() => setSelectedEvent(ev)}
+                        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedEvent(ev) } }}
+                        aria-label={`${cfg.label}: ${ev.title}`}
                         style={{ padding:'9px 10px', borderRadius:9, background:cfg.bg, border:`1px solid ${cfg.color}28`, marginBottom:6, cursor:'pointer' }}
                         onMouseEnter={e=>e.currentTarget.style.opacity='.8'}
                         onMouseLeave={e=>e.currentTarget.style.opacity='1'}>
@@ -317,7 +333,9 @@ export default function CalendarPage() {
                     const cfg = EVENT_CFG[ev.type] || EVENT_CFG.task
                     const d   = ev.date || ev.end || ''
                     return (
-                      <div key={i} onClick={() => setSelectedEvent(ev)}
+                      <div key={i} role="button" tabIndex={0} onClick={() => setSelectedEvent(ev)}
+                        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedEvent(ev) } }}
+                        aria-label={`${cfg.label}: ${ev.title}`}
                         style={{ display:'flex', gap:8, alignItems:'flex-start', padding:'7px 0', borderBottom:i<4?'1px solid var(--border)':'none', cursor:'pointer' }}
                         onMouseEnter={e=>e.currentTarget.style.opacity='.75'}
                         onMouseLeave={e=>e.currentTarget.style.opacity='1'}>
@@ -343,9 +361,9 @@ export default function CalendarPage() {
         <div style={{ background:'var(--bg-card)', border:'1px solid var(--border)', borderRadius:16, overflow:'hidden' }}>
           {/* Nav */}
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding: isMobile ? '12px 16px' : '14px 20px', borderBottom:'1px solid var(--border)' }}>
-            <button onClick={prevMonth} className="btn-ghost" style={{ fontSize:13, padding:'7px 12px' }}>‹</button>
+            <button onClick={prevMonth} aria-label="Previous month" className="btn-ghost" style={{ fontSize:13, padding:'7px 12px' }}>‹</button>
             <span style={{ fontSize: isMobile ? 15 : 17, fontWeight:700, fontFamily:"'Syne',sans-serif" }}>{MONTHS[month-1]} {year}</span>
-            <button onClick={nextMonth} className="btn-ghost" style={{ fontSize:13, padding:'7px 12px' }}>›</button>
+            <button onClick={nextMonth} aria-label="Next month" className="btn-ghost" style={{ fontSize:13, padding:'7px 12px' }}>›</button>
           </div>
 
           {sortedDates.length === 0 ? (
@@ -364,7 +382,9 @@ export default function CalendarPage() {
                 const cfg  = EVENT_CFG[ev.type] || EVENT_CFG.task
                 const sdot = STATUS_DOT[ev.status] || '#8891b0'
                 return (
-                  <div key={i} onClick={() => setSelectedEvent(ev)}
+                  <div key={i} role="button" tabIndex={0} onClick={() => setSelectedEvent(ev)}
+                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedEvent(ev) } }}
+                    aria-label={`${cfg.label}: ${ev.title}`}
                     style={{ display:'flex', alignItems:'center', gap: isMobile ? 12 : 14, padding: isMobile ? '11px 14px' : '12px 20px', borderBottom:'1px solid var(--border)', cursor:'pointer', transition:'background .15s' }}
                     onMouseEnter={e=>e.currentTarget.style.background='var(--bg-hover)'}
                     onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
@@ -410,7 +430,9 @@ export default function CalendarPage() {
             const cfg  = EVENT_CFG[ev.type] || EVENT_CFG.task
             const sdot = STATUS_DOT[ev.status] || '#8891b0'
             return (
-              <div key={i} onClick={() => setSelectedEvent(ev)}
+              <div key={i} role="button" tabIndex={0} onClick={() => setSelectedEvent(ev)}
+                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedEvent(ev) } }}
+                aria-label={`${cfg.label}: ${ev.title}`}
                 style={{ display:'flex', alignItems:'center', gap:12, padding:'11px 16px', borderBottom: i < dayEvents.length-1 ? '1px solid var(--border)' : 'none', cursor:'pointer', transition:'background .15s' }}
                 onMouseEnter={e=>e.currentTarget.style.background='var(--bg-hover)'}
                 onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
@@ -434,7 +456,7 @@ export default function CalendarPage() {
       {selectedEvent && (
         <div onClick={() => setSelectedEvent(null)}
           style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.75)', backdropFilter:'blur(10px)', display:'flex', alignItems: isMobile ? 'flex-end' : 'center', justifyContent:'center', zIndex:1000, padding: isMobile ? 0 : 20, animation:'fadeIn .2s ease' }}>
-          <div onClick={e=>e.stopPropagation()} style={{
+          <div onClick={e=>e.stopPropagation()} role="dialog" aria-modal="true" aria-label={selectedEvent.title} style={{
             background:'var(--bg-card)', border:'1px solid var(--border-2)',
             borderRadius: isMobile ? '20px 20px 0 0' : 20,
             width:'100%', maxWidth: isMobile ? '100%' : 440,

@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { moveItemToSprint, deleteBacklogItem } from '../services/backlogApi'
+import { useToast } from '../context/ToastContext'
+import { useConfirm } from '../context/ConfirmContext'
 
 const TYPE_CFG = {
   story: { icon:'📖', color:'#5b8fff', label:'Story' },
@@ -8,28 +10,40 @@ const TYPE_CFG = {
   epic:  { icon:'⚡', color:'#ffb547', label:'Epic'  },
 }
 const PRI_CFG = {
-  low:    { color:'#8891b0', icon:'▼' },
-  medium: { color:'#ffb547', icon:'◆' },
-  high:   { color:'#ff5470', icon:'▲' },
+  low:    { color:'#8891b0', icon:'▼', label:'Low'    },
+  medium: { color:'#ffb547', icon:'◆', label:'Medium' },
+  high:   { color:'#ff5470', icon:'▲', label:'High'   },
 }
 
 export default function BacklogItemRow({ item, sprints, onRefresh, onEdit, isDragging, onDragStart, onDragEnd }) {
+  const { toast } = useToast()
+  const confirm   = useConfirm()
   const type = TYPE_CFG[item.item_type] || TYPE_CFG.task
   const pri  = PRI_CFG[item.priority]   || PRI_CFG.medium
   const [moving, setMoving] = useState(false)
 
   const handleMove = async (sprintId) => {
     setMoving(true)
-    try { await moveItemToSprint(item.id, sprintId === '' ? null : Number(sprintId)); onRefresh() }
-    catch (e) { alert(e.message) }
+    try {
+      await moveItemToSprint(item.id, sprintId === '' ? null : Number(sprintId))
+      toast(sprintId === '' ? 'Moved to backlog' : 'Moved to sprint')
+      onRefresh()
+    }
+    catch (e) { toast(e.message, 'error') }
     finally { setMoving(false) }
   }
 
   const handleDelete = async (e) => {
     e.stopPropagation()
-    if (!confirm('Delete this item?')) return
-    try { await deleteBacklogItem(item.id); onRefresh() }
-    catch (e) { alert(e.message) }
+    const ok = await confirm({
+      title: 'Delete item',
+      message: `Delete "${item.title}"? This cannot be undone.`,
+      confirmLabel: 'Delete',
+      danger: true,
+    })
+    if (!ok) return
+    try { await deleteBacklogItem(item.id); toast('Item deleted'); onRefresh() }
+    catch (e) { toast(e.message, 'error') }
   }
 
   const labels = item.labels ? item.labels.split(',').map(l => l.trim()).filter(Boolean) : []
@@ -49,7 +63,7 @@ export default function BacklogItemRow({ item, sprints, onRefresh, onEdit, isDra
       onMouseLeave={e => e.currentTarget.style.background = 'var(--bg-card)'}
     >
       {/* drag handle */}
-      <span style={{ color:'var(--text-3)', fontSize:14, cursor:'grab', flexShrink:0 }}>⠿</span>
+      <span aria-hidden="true" style={{ color:'var(--text-3)', fontSize:14, cursor:'grab', flexShrink:0 }}>⠿</span>
 
       {/* type icon */}
       <span title={type.label} style={{ fontSize:16, flexShrink:0 }}>{type.icon}</span>
@@ -76,7 +90,7 @@ export default function BacklogItemRow({ item, sprints, onRefresh, onEdit, isDra
       )}
 
       {/* priority */}
-      <span title={pri.label} style={{ color:pri.color, fontSize:13, flexShrink:0 }}>{pri.icon}</span>
+      <span title={`Priority: ${pri.label}`} style={{ color:pri.color, fontSize:13, flexShrink:0 }}>{pri.icon}</span>
 
       {/* sprint selector */}
       <select
@@ -84,17 +98,20 @@ export default function BacklogItemRow({ item, sprints, onRefresh, onEdit, isDra
         onChange={e => handleMove(e.target.value)}
         disabled={moving}
         onClick={e => e.stopPropagation()}
+        aria-label={`Sprint for ${item.title}`}
         style={{ fontSize:12, padding:'4px 8px', background:'var(--bg-input)', border:'1px solid var(--border)', borderRadius:7, color:'var(--text-2)', cursor:'pointer', maxWidth:130 }}>
         <option value="">Backlog</option>
         {sprints.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
       </select>
 
       {/* actions */}
-      <button onClick={e => { e.stopPropagation(); onEdit(item) }}
+      <button type="button" onClick={e => { e.stopPropagation(); onEdit(item) }}
+        aria-label={`Edit ${item.title}`}
         style={{ background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:15, padding:'2px 5px', transition:'color .15s', flexShrink:0 }}
         onMouseEnter={e => e.target.style.color = 'var(--accent)'}
         onMouseLeave={e => e.target.style.color = 'var(--text-3)'}>✎</button>
-      <button onClick={handleDelete}
+      <button type="button" onClick={handleDelete}
+        aria-label={`Delete ${item.title}`}
         style={{ background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:15, padding:'2px 5px', transition:'color .15s', flexShrink:0 }}
         onMouseEnter={e => e.target.style.color = 'var(--red)'}
         onMouseLeave={e => e.target.style.color = 'var(--text-3)'}>✕</button>

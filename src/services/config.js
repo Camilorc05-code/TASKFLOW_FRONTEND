@@ -15,12 +15,31 @@ export function apiUrl(path = '') {
   return `${API_BASE}${path}`
 }
 
+const AUTH_PATHS = ['/login', '/register', '/reset-password']
+
+/**
+ * Fetch centralizado.
+ * - Traduce errores de red a un mensaje entendible.
+ * - Si el backend responde 401 con un token guardado, avisa a AuthContext
+ *   para cerrar la sesión y volver al login (token vencido o inválido).
+ */
 export async function apiFetch(path, options = {}) {
+  let response
   try {
-    return await fetch(apiUrl(path), options)
-  } catch {
+    response = await fetch(apiUrl(path), options)
+  } catch (error) {
+    if (error?.name === 'AbortError') throw error
     throw new Error(
       'No se pudo conectar con el servidor. Verificá que el backend esté activo.'
     )
   }
+
+  const isAuthRequest = AUTH_PATHS.some(p => path.startsWith(p))
+  const hasToken = typeof localStorage !== 'undefined' && !!localStorage.getItem('taskflow_token')
+
+  if (response.status === 401 && hasToken && !isAuthRequest) {
+    window.dispatchEvent(new CustomEvent('taskflow:unauthorized'))
+  }
+
+  return response
 }

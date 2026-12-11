@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Spinner from '../components/ui/Spinner'
-import { apiFetch } from '../services/config'
+import { acceptInvite } from '../services/api'
 
 export default function AcceptInvitePage() {
   const [params]        = useSearchParams()
@@ -11,44 +11,55 @@ export default function AcceptInvitePage() {
   const { isAuthenticated } = useAuth()
   const [status,  setStatus]  = useState('loading')   // loading | success | error | needs_login
   const [message, setMessage] = useState('')
-  const [teamId,  setTeamId]  = useState(null)
+  const requestRef      = useRef(null)
+  const redirectTimer   = useRef(null)
 
   useEffect(() => {
     if (!token) { setStatus('error'); setMessage('Invalid invite link — no token found.'); return }
 
     if (!isAuthenticated) {
-      // Save token so after login/register we auto-accept
+      // Guardamos el token para aceptarlo después del login/registro.
       localStorage.setItem('taskflow_pending_invite', token)
       setStatus('needs_login')
       return
     }
 
-    acceptInvite(token)
-  }, [token, isAuthenticated])
-
-  const acceptInvite = async (t) => {
-    setStatus('loading')
-    try {
-      const authToken = localStorage.getItem('taskflow_token')
-      const res = await apiFetch(`/teams/invites/accept?token=${encodeURIComponent(t)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
-      })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.detail || 'Failed to accept invite')
-
-      localStorage.removeItem('taskflow_pending_invite')
-      setTeamId(data.team_id)
-      setStatus('success')
-      setMessage(data.message || 'You have joined the team!')
-
-      // Auto-redirect after 2s
-      setTimeout(() => navigate('/teams'), 2200)
-    } catch (e) {
-      setStatus('error')
-      setMessage(e.message)
+    // Reutiliza la misma promesa si el efecto se repite (React StrictMode).
+    if (!requestRef.current || requestRef.current.token !== token) {
+      requestRef.current = { token, promise: acceptInvite(token) }
     }
-  }
+
+    let cancelled = false
+    setStatus('loading')
+    requestRef.current.promise
+      .then((data) => {
+        if (cancelled) return
+        localStorage.removeItem('taskflow_pending_invite')
+        setStatus('success')
+        setMessage(data.message || 'You have joined the team!')
+        redirectTimer.current = window.setTimeout(() => navigate('/teams', { replace: true }), 2200)
+      })
+      .catch((e) => {
+        if (cancelled) return
+        // Si ya era miembro, el resultado práctico es el mismo: puede entrar.
+        if (e.status === 400 && /already a member/i.test(e.message)) {
+          localStorage.removeItem('taskflow_pending_invite')
+          setStatus('success')
+          setMessage('You are already a member of this team.')
+          redirectTimer.current = window.setTimeout(() => navigate('/teams', { replace: true }), 1800)
+          return
+        }
+        // Invitación inválida/expirada/de otro email: no reintentar en cada login.
+        if (e.status >= 400 && e.status < 500) localStorage.removeItem('taskflow_pending_invite')
+        setStatus('error')
+        setMessage(e.message)
+      })
+
+    return () => {
+      cancelled = true
+      if (redirectTimer.current) window.clearTimeout(redirectTimer.current)
+    }
+  }, [token, isAuthenticated, navigate])
 
   return (
     <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', background:'var(--bg)', padding:24 }}>
@@ -56,7 +67,7 @@ export default function AcceptInvitePage() {
 
         {/* Logo */}
         <div style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:10, marginBottom:32 }}>
-          <div style={{ width:40, height:40, borderRadius:11, background:'linear-gradient(135deg,var(--accent),var(--teal))', display:'flex', alignItems:'center', justifyContent:'center', fontSize:20 }}>⚡</div>
+          <div aria-hidden="true" style={{ width:40, height:40, borderRadius:11, background:'linear-gradient(135deg,var(--accent),var(--teal))', display:'flex', alignItems:'center', justifyContent:'center', fontSize:20 }}>⚡</div>
           <span style={{ fontSize:22, fontWeight:800, fontFamily:"'Syne',sans-serif" }}>TaskFlow</span>
         </div>
 
@@ -94,11 +105,11 @@ export default function AcceptInvitePage() {
               Sign in or create a free account to accept this team invitation. The invite will be applied automatically after you log in.
             </p>
             <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
-              <Link to={`/login?redirect=/invite/accept&token=${token}`}
+              <Link to={`/login?redirect=${encodeURIComponent('/invite/accept')}&token=${encodeURIComponent(token || '')}`}
                 className="btn-primary" style={{ justifyContent:'center', textDecoration:'none' }}>
                 Sign In to Accept
               </Link>
-              <Link to={`/register?redirect=/invite/accept&token=${token}`}
+              <Link to={`/register?redirect=${encodeURIComponent('/invite/accept')}&token=${encodeURIComponent(token || '')}`}
                 className="btn-ghost" style={{ justifyContent:'center', textDecoration:'none' }}>
                 Create Account & Accept
               </Link>

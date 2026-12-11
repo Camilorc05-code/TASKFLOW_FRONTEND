@@ -62,7 +62,7 @@ export default function BacklogPage() {
       setTeams(tm    || [])
     } catch (e) { toast(e.message, 'error') }
     finally { setLoading(false) }
-  }, [])
+  }, [toast])
 
   useEffect(() => { load() }, [load])
 
@@ -114,10 +114,10 @@ export default function BacklogPage() {
           </p>
         </div>
         <div style={{ display:'flex', gap:10 }}>
-          <button className="btn-ghost" onClick={() => { setEditSprint(null); setShowSprintForm(true) }}>
+          <button type="button" className="btn-ghost" onClick={() => { setEditSprint(null); setShowSprintForm(true) }}>
             + New Sprint
           </button>
-          <button className="btn-primary" onClick={() => { setEditItem(null); setDefaultSprintId(null); setShowItemForm(true) }}>
+          <button type="button" className="btn-primary" onClick={() => { setEditItem(null); setDefaultSprintId(null); setShowItemForm(true) }}>
             + New Item
           </button>
         </div>
@@ -141,23 +141,23 @@ export default function BacklogPage() {
 
       {/* ── Filters ── */}
       <div className="a-fadeup" style={{ display:'flex', gap:10, marginBottom:24, flexWrap:'wrap', animationDelay:'.1s' }}>
-        <input className="input" placeholder="🔍  Search items..." style={{ flex:1, minWidth:180 }}
+        <input className="input" type="search" aria-label="Search backlog items" placeholder="🔍  Search items..." style={{ flex:1, minWidth:180 }}
           value={search} onChange={e => setSearch(e.target.value)} />
-        <select className="input" style={{ width:130 }} value={filterType} onChange={e => setFilterType(e.target.value)}>
+        <select className="input" aria-label="Filter by type" style={{ width:130 }} value={filterType} onChange={e => setFilterType(e.target.value)}>
           <option value="">All Types</option>
           <option value="story">📖 Story</option>
           <option value="bug">🐛 Bug</option>
           <option value="task">✓ Task</option>
           <option value="epic">⚡ Epic</option>
         </select>
-        <select className="input" style={{ width:140 }} value={filterPri} onChange={e => setFilterPri(e.target.value)}>
+        <select className="input" aria-label="Filter by priority" style={{ width:140 }} value={filterPri} onChange={e => setFilterPri(e.target.value)}>
           <option value="">All Priority</option>
           <option value="low">▼ Low</option>
           <option value="medium">◆ Medium</option>
           <option value="high">▲ High</option>
         </select>
         {(search || filterType || filterPri) && (
-          <button className="btn-ghost" onClick={() => { setSearch(''); setFilterType(''); setFilterPri('') }}>✕ Clear</button>
+          <button className="btn-ghost" onClick={() => { setSearch(''); setFilterType(''); setFilterPri('') }} aria-label="Clear filters">✕ Clear</button>
         )}
       </div>
 

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { NAV_ITEMS } from '../../utils/constants'
+import { useMobile } from '../../hooks/useMobile'
 import Avatar from '../ui/Avatar'
 
 // Guarda el estado de colapso en localStorage para persistirlo
@@ -10,19 +11,20 @@ const COLLAPSED_KEY = 'taskflow_sidebar_collapsed'
 export default function Sidebar() {
   const { user, logOut }  = useAuth()
   const location          = useLocation()
-  const [isMobile, setIsMobile]     = useState(window.innerWidth <= 768)
+  const isMobile          = useMobile(768)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [collapsed, setCollapsed]   = useState(() => localStorage.getItem(COLLAPSED_KEY) === 'true')
 
-  // Detectar tamaño de pantalla
-  useEffect(() => {
-    const handler = () => setIsMobile(window.innerWidth <= 768)
-    window.addEventListener('resize', handler)
-    return () => window.removeEventListener('resize', handler)
-  }, [])
-
   // Cerrar drawer móvil al cambiar de ruta
   useEffect(() => { setMobileOpen(false) }, [location.pathname])
+
+  // Escape cierra el drawer móvil.
+  useEffect(() => {
+    if (!mobileOpen) return
+    const onKeyDown = (e) => { if (e.key === 'Escape') setMobileOpen(false) }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [mobileOpen])
 
   // Bloquear scroll body cuando drawer abierto
   useEffect(() => {
@@ -54,14 +56,17 @@ export default function Sidebar() {
 
         {/* Botón cerrar en móvil drawer */}
         {forMobile && (
-          <button onClick={() => setMobileOpen(false)} style={{ background:'none', border:'none', color:'var(--text-2)', fontSize:20, cursor:'pointer', padding:4, lineHeight:1, borderRadius:6 }}>✕</button>
+          <button type="button" onClick={() => setMobileOpen(false)} aria-label="Close menu" style={{ background:'none', border:'none', color:'var(--text-2)', fontSize:20, cursor:'pointer', padding:4, lineHeight:1, borderRadius:6 }}>✕</button>
         )}
 
         {/* Botón colapsar en desktop */}
         {!forMobile && (
           <button
+            type="button"
             onClick={toggleCollapse}
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!collapsed}
             style={{
               background:'var(--bg-input)', border:'1px solid var(--border)',
               borderRadius:8, color:'var(--text-2)', cursor:'pointer',
@@ -78,7 +83,7 @@ export default function Sidebar() {
       </div>
 
       {/* Nav items */}
-      <nav style={{ flex:1, padding: collapsed && !forMobile ? '14px 8px' : '14px 10px', overflowY:'auto' }}>
+      <nav aria-label="Main navigation" style={{ flex:1, padding: collapsed && !forMobile ? '14px 8px' : '14px 10px', overflowY:'auto' }}>
         {(!collapsed || forMobile) && (
           <div style={{ fontSize:10, fontWeight:700, color:'var(--text-3)', textTransform:'uppercase', letterSpacing:'.1em', padding:'0 10px 10px' }}>
             Workspace
@@ -159,9 +164,12 @@ export default function Sidebar() {
             <div style={{ display:'flex', alignItems:'center', gap:10 }}>
               <Avatar name={user} size={28} />
               <button
+                type="button"
                 className="mobile-menu-btn"
                 onClick={() => setMobileOpen(true)}
-                aria-label="Open menu">
+                aria-label="Open menu"
+                aria-expanded={mobileOpen}
+                aria-controls="mobile-drawer">
                 ☰
               </button>
             </div>
@@ -170,19 +178,23 @@ export default function Sidebar() {
           {/* Overlay */}
           {mobileOpen && (
             <div
+              aria-hidden="true"
               onClick={() => setMobileOpen(false)}
               style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.65)', backdropFilter:'blur(4px)', zIndex:199, animation:'fadeIn .2s ease' }} />
           )}
 
           {/* Drawer */}
-          <aside style={{
+          <aside id="mobile-drawer" aria-label="Menu"
+            aria-hidden={!mobileOpen}
+            style={{
             position:'fixed', top:0, left:0, height:'100vh',
             width:'var(--sidebar-w)',
             background:'var(--bg-card)', borderRight:'1px solid var(--border)',
             display:'flex', flexDirection:'column',
             zIndex:200,
             transform: mobileOpen ? 'translateX(0)' : 'translateX(-100%)',
-            transition:'transform .3s cubic-bezier(.22,.68,0,1.2)',
+            visibility: mobileOpen ? 'visible' : 'hidden',
+            transition:'transform .3s cubic-bezier(.22,.68,0,1.2), visibility .3s',
             boxShadow: mobileOpen ? '8px 0 40px rgba(0,0,0,.6)' : 'none',
           }}>
             <SidebarContent forMobile={true} />

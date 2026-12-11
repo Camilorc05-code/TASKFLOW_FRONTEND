@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { updateSprint, deleteSprint } from '../services/backlogApi'
+import { useToast } from '../context/ToastContext'
+import { useConfirm } from '../context/ConfirmContext'
 
 const STATUS_CFG = {
   planning:  { label: 'Planning',   color: '#8891b0', bg: 'rgba(136,145,176,.12)' },
@@ -7,32 +9,61 @@ const STATUS_CFG = {
   completed: { label: 'Completed',  color: '#7c6dfa', bg: 'rgba(124,109,250,.12)' },
 }
 
-export default function SprintCard({ sprint, items, onRefresh, onStartSprint, onSelectSprint, selected }) {
+export default function SprintCard({ sprint, items, onRefresh, onSelectSprint, selected }) {
+  const { toast } = useToast()
+  const confirm   = useConfirm()
   const cfg  = STATUS_CFG[sprint.status] || STATUS_CFG.planning
   const done = items.filter(i => i.status === 'done').length
   const pct  = items.length ? Math.round(done / items.length * 100) : 0
   const pts  = items.reduce((s, i) => s + (i.story_points || 0), 0)
+  const [busy, setBusy] = useState(false)
 
   const handleDelete = async () => {
-    if (!confirm(`Delete sprint "${sprint.name}"? Items will return to backlog.`)) return
-    try { await deleteSprint(sprint.id); onRefresh() }
-    catch (e) { alert(e.message) }
+    const ok = await confirm({
+      title: 'Delete sprint',
+      message: `Delete "${sprint.name}"? Items will return to the backlog.`,
+      confirmLabel: 'Delete',
+      danger: true,
+    })
+    if (!ok) return
+    setBusy(true)
+    try { await deleteSprint(sprint.id); toast('Sprint deleted'); onRefresh() }
+    catch (e) { toast(e.message, 'error') }
+    finally { setBusy(false) }
   }
 
   const handleToggleStatus = async () => {
     const next = sprint.status === 'planning' ? 'active' : sprint.status === 'active' ? 'completed' : 'planning'
-    try { await updateSprint(sprint.id, { status: next }); onRefresh() }
-    catch (e) { alert(e.message) }
+    setBusy(true)
+    try {
+      await updateSprint(sprint.id, { status: next })
+      toast(next === 'active' ? 'Sprint started' : next === 'completed' ? 'Sprint completed' : 'Sprint reopened')
+      onRefresh()
+    }
+    catch (e) { toast(e.message, 'error') }
+    finally { setBusy(false) }
   }
 
+  const select = () => onSelectSprint(selected ? null : sprint.id)
+
   return (
-    <div onClick={() => onSelectSprint(sprint.id === selected ? null : sprint.id)}
+    <div
+      role="button"
+      tabIndex={0}
+      aria-pressed={selected}
+      aria-label={`${sprint.name} sprint, ${cfg.label}, ${items.length} items, ${pct}% complete`}
+      onClick={select}
+      onKeyDown={e => {
+        if (e.target !== e.currentTarget) return
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select() }
+      }}
       style={{
         background: 'var(--bg-card)', border: `1px solid ${selected ? 'var(--accent)' : 'var(--border)'}`,
         borderRadius: 14, padding: '18px 20px', cursor: 'pointer',
         transition: 'all .2s cubic-bezier(.22,.68,0,1.2)',
         boxShadow: selected ? '0 0 32px var(--accent-glow)' : 'none',
         animation: 'cardPop .4s ease',
+        opacity: busy ? .6 : 1,
       }}
       onMouseEnter={e => { if (!selected) e.currentTarget.style.borderColor = 'var(--border-2)' }}
       onMouseLeave={e => { if (!selected) e.currentTarget.style.borderColor = 'var(--border)' }}>
@@ -50,12 +81,16 @@ export default function SprintCard({ sprint, items, onRefresh, onStartSprint, on
         </div>
         <div style={{ display:'flex', gap:6, marginLeft:12, flexShrink:0 }}>
           {sprint.status !== 'completed' && (
-            <button onClick={e => { e.stopPropagation(); handleToggleStatus() }}
+            <button type="button" onClick={e => { e.stopPropagation(); handleToggleStatus() }}
+              disabled={busy}
+              aria-label={sprint.status === 'planning' ? `Start ${sprint.name}` : `Complete ${sprint.name}`}
               style={{ fontSize:11, padding:'4px 10px', borderRadius:7, border:'none', background: sprint.status==='planning' ? 'rgba(0,229,179,.12)' : 'rgba(136,145,176,.12)', color: sprint.status==='planning' ? 'var(--teal)' : 'var(--text-2)', cursor:'pointer', fontWeight:600, fontFamily:"'Inter',sans-serif", transition:'all .15s' }}>
               {sprint.status === 'planning' ? '▶ Start' : '✓ Complete'}
             </button>
           )}
-          <button onClick={e => { e.stopPropagation(); handleDelete() }}
+          <button type="button" onClick={e => { e.stopPropagation(); handleDelete() }}
+            disabled={busy}
+            aria-label={`Delete ${sprint.name}`}
             style={{ background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:16, padding:'2px 5px', transition:'color .15s' }}
             onMouseEnter={e => e.target.style.color = 'var(--red)'}
             onMouseLeave={e => e.target.style.color = 'var(--text-3)'}>✕</button>
@@ -65,8 +100,8 @@ export default function SprintCard({ sprint, items, onRefresh, onStartSprint, on
       {/* Dates */}
       {(sprint.start_date || sprint.end_date) && (
         <div style={{ display:'flex', gap:16, fontSize:12, color:'var(--text-2)', marginBottom:12 }}>
-          {sprint.start_date && <span>📅 {new Date(sprint.start_date).toLocaleDateString('en-US', { month:'short', day:'numeric' })}</span>}
-          {sprint.end_date   && <span>🏁 {new Date(sprint.end_date).toLocaleDateString('en-US',   { month:'short', day:'numeric' })}</span>}
+          {sprint.start_date && <span>📅 {formatShort(sprint.start_date)}</span>}
+          {sprint.end_date   && <span>🏁 {formatShort(sprint.end_date)}</span>}
         </div>
       )}
 
@@ -91,4 +126,14 @@ export default function SprintCard({ sprint, items, onRefresh, onStartSprint, on
       )}
     </div>
   )
+}
+
+// Las fechas llegan como "YYYY-MM-DD"; parsearlas como locales evita el
+// desfase de un día en zonas horarias negativas.
+function formatShort(value) {
+  if (!value) return ''
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value))
+  const date = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleDateString('en-US', { month:'short', day:'numeric' })
 }

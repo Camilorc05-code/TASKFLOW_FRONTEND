@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { login, requestPasswordReset, confirmPasswordReset } from '../services/api'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -8,24 +8,34 @@ import { AuthShell } from '../components/AuthShell'
 
 export default function LoginPage() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   const { logIn } = useAuth()
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
   const [form, setForm] = useState({ email: '', password: '' })
   const [showForgot, setShowForgot] = useState(false)
+  const sessionExpired = params.get('expired') === '1'
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (event) => {
+    event.preventDefault()
     if (!form.email || !form.password) { toast('Please fill all fields', 'warn'); return }
     setLoading(true)
     try {
       const data = await login(form.email, form.password)
-      logIn(data.user.username, data.access_token)
+      logIn(data.user.username, data.access_token, data.user.email)
       toast(`Welcome back, ${data.user.username}! 🎉`)
 
       // Si venía de una invitación, continuar ese flujo.
-      const pendingInvite = localStorage.getItem('taskflow_pending_invite')
-      if (pendingInvite) navigate(`/invite/accept?token=${pendingInvite}`)
-      else navigate('/dashboard')
+      const pendingInvite = params.get('token') || localStorage.getItem('taskflow_pending_invite')
+      const redirect = params.get('redirect')
+      if (pendingInvite) {
+        navigate(`/invite/accept?token=${encodeURIComponent(pendingInvite)}`, { replace: true })
+      } else if (redirect && redirect.startsWith('/') && !redirect.startsWith('//')) {
+        navigate(redirect, { replace: true })
+      } else {
+        navigate('/dashboard', { replace: true })
+      }
     } catch (e) { toast(e.message, 'error') }
     finally { setLoading(false) }
   }
@@ -34,32 +44,45 @@ export default function LoginPage() {
 
   return (
     <AuthShell title="Welcome back" sub="Sign in to your workspace">
-      <div style={{ display:'flex', flexDirection:'column', gap:18 }}>
+      <form onSubmit={handleSubmit} style={{ display:'flex', flexDirection:'column', gap:18 }}>
+        {sessionExpired && (
+          <div role="status" style={{ padding:'11px 14px', borderRadius:10, background:'rgba(255,181,71,.08)', border:'1px solid rgba(255,181,71,.25)', color:'var(--amber)', fontSize:13, lineHeight:1.5 }}>
+            Your session expired. Please sign in again.
+          </div>
+        )}
         <div>
-          <label className="label">Email</label>
-          <input className="input" type="email" placeholder="you@example.com" value={form.email}
-            onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-            onKeyDown={e => e.key === 'Enter' && handleSubmit()} autoFocus />
+          <label className="label" htmlFor="login-email">Email</label>
+          <input id="login-email" className="input" type="email" name="email" autoComplete="email"
+            placeholder="you@example.com" value={form.email}
+            onChange={e => setForm(f => ({ ...f, email: e.target.value }))} autoFocus required />
         </div>
         <div>
-          <label className="label">Password</label>
-          <input className="input" type="password" placeholder="••••••••" value={form.password}
-            onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
-            onKeyDown={e => e.key === 'Enter' && handleSubmit()} />
+          <label className="label" htmlFor="login-password">Password</label>
+          <div style={{ position:'relative' }}>
+            <input id="login-password" className="input" type={showPassword ? 'text' : 'password'}
+              name="password" autoComplete="current-password" placeholder="••••••••"
+              value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
+              required style={{ paddingRight:72 }} />
+            <button type="button" onClick={() => setShowPassword(v => !v)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              style={{ position:'absolute', right:10, top:'50%', transform:'translateY(-50%)', background:'none', border:'none', color:'var(--text-2)', cursor:'pointer', fontSize:12, fontFamily:"'Inter',sans-serif", padding:4 }}>
+              {showPassword ? 'Hide' : 'Show'}
+            </button>
+          </div>
           <div style={{ textAlign:'right', marginTop:8 }}>
-            <button onClick={() => setShowForgot(true)}
+            <button type="button" onClick={() => setShowForgot(true)}
               style={{ background:'none', border:'none', color:'var(--text-2)', cursor:'pointer', fontSize:13, fontFamily:"'Inter',sans-serif", transition:'color .15s' }}
-              onMouseEnter={e => e.target.style.color = 'var(--accent)'}
-              onMouseLeave={e => e.target.style.color = 'var(--text-2)'}>
+              onMouseEnter={e => e.currentTarget.style.color = 'var(--accent)'}
+              onMouseLeave={e => e.currentTarget.style.color = 'var(--text-2)'}>
               Forgot password?
             </button>
           </div>
         </div>
-        <button className="btn-primary" onClick={handleSubmit} disabled={loading}
+        <button type="submit" className="btn-primary" disabled={loading}
           style={{ width:'100%', justifyContent:'center', padding:14, fontSize:15, marginTop:4 }}>
           {loading ? <Spinner size={18} color="#fff" /> : 'Sign In'}
         </button>
-      </div>
+      </form>
       <p style={{ textAlign:'center', marginTop:24, color:'var(--text-2)', fontSize:14 }}>
         Don't have an account?{' '}
         <Link to="/register" style={{ color:'var(--accent)', fontWeight:600 }}>Create one</Link>
@@ -77,7 +100,8 @@ function ForgotPassword({ onBack }) {
   const [newPass, setNewPass] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const handleRequest = async () => {
+  const handleRequest = async (event) => {
+    event?.preventDefault()
     if (!email.trim()) { toast('Enter your email', 'warn'); return }
     setLoading(true)
     try {
@@ -89,7 +113,8 @@ function ForgotPassword({ onBack }) {
     finally { setLoading(false) }
   }
 
-  const handleReset = async () => {
+  const handleReset = async (event) => {
+    event?.preventDefault()
     if (!token || !newPass) { toast('Fill all fields', 'warn'); return }
     if (newPass.length < 6) { toast('Password must be at least 6 characters', 'warn'); return }
     setLoading(true)
@@ -105,14 +130,15 @@ function ForgotPassword({ onBack }) {
     <AuthShell
       title="Reset Password"
       sub={step === 1 ? 'We will send a reset link to your email' : 'Enter the token from the email and your new password'}>
-      <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
+      <form onSubmit={step === 1 ? handleRequest : handleReset} style={{ display:'flex', flexDirection:'column', gap:16 }}>
         {step === 1 ? (
           <>
-            <label className="label">Email Address</label>
-            <input className="input" type="email" placeholder="you@example.com" value={email}
-              onChange={e => setEmail(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && handleRequest()} autoFocus />
-            <button className="btn-primary" onClick={handleRequest} disabled={loading}>
+            <div>
+              <label className="label" htmlFor="reset-email">Email Address</label>
+              <input id="reset-email" className="input" type="email" autoComplete="email" placeholder="you@example.com" value={email}
+                onChange={e => setEmail(e.target.value)} autoFocus required />
+            </div>
+            <button type="submit" className="btn-primary" disabled={loading}>
               {loading ? <Spinner size={16} color="#fff" /> : 'Send Reset Link →'}
             </button>
           </>
@@ -122,22 +148,26 @@ function ForgotPassword({ onBack }) {
               If an account exists for <strong>{email}</strong>, you will receive an email with a reset
               token. Paste it below.
             </p>
-            <label className="label">Reset Token</label>
-            <input className="input" placeholder="Paste your reset token here" value={token}
-              onChange={e => setToken(e.target.value)} />
-            <label className="label">New Password</label>
-            <input className="input" type="password" placeholder="At least 6 characters" value={newPass}
-              onChange={e => setNewPass(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && handleReset()} />
-            <button className="btn-primary" onClick={handleReset} disabled={loading}>
+            <div>
+              <label className="label" htmlFor="reset-token">Reset Token</label>
+              <input id="reset-token" className="input" autoComplete="one-time-code" placeholder="Paste your reset token here" value={token}
+                onChange={e => setToken(e.target.value)} required />
+            </div>
+            <div>
+              <label className="label" htmlFor="reset-new-password">New Password</label>
+              <input id="reset-new-password" className="input" type="password" autoComplete="new-password"
+                placeholder="At least 6 characters" value={newPass}
+                onChange={e => setNewPass(e.target.value)} required />
+            </div>
+            <button type="submit" className="btn-primary" disabled={loading}>
               {loading ? <Spinner size={16} color="#fff" /> : '🔐 Reset Password'}
             </button>
           </>
         )}
-        <button onClick={onBack} className="btn-ghost" style={{ width:'100%', justifyContent:'center' }}>
+        <button type="button" onClick={onBack} className="btn-ghost" style={{ width:'100%', justifyContent:'center' }}>
           ← Back to Sign In
         </button>
-      </div>
+      </form>
     </AuthShell>
   )
 }

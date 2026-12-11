@@ -55,7 +55,7 @@ export default function DashboardPage() {
       {/* Progress */}
       <div className="card a-fadeup" style={{ marginBottom:20, animationDelay:'.22s' }}>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12 }}>
-          <div style={{ fontSize:15, fontWeight:600, fontFamily:"'Syne',sans-serif" }}>Sprint Progress</div>
+          <div style={{ fontSize:15, fontWeight:600, fontFamily:"'Syne',sans-serif" }}>Overall Progress</div>
           <div style={{ fontSize:22, fontWeight:800, fontFamily:"'Syne',sans-serif", color:'var(--teal)' }}>{rate}%</div>
         </div>
         <div className="progress-track" style={{ height:8, marginBottom:12 }}>

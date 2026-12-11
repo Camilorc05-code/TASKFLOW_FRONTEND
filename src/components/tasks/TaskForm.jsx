@@ -1,11 +1,14 @@
-import { useState } from 'react'
-import { createTask, updateTask } from '../../services/api'
+import { useEffect, useState } from 'react'
+import { createTask, updateTask, getTeamMembers, getTeamProjects } from '../../services/api'
 import { useToast } from '../../context/ToastContext'
 import Spinner from '../ui/Spinner'
 
-export default function TaskForm({ task, teams = [], members = [], onClose, onSave }) {
+export default function TaskForm({ task, teams = [], onClose, onSave }) {
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
+  const [members, setMembers] = useState([])
+  const [projects, setProjects] = useState([])
+  const [loadingMeta, setLoadingMeta] = useState(false)
   const [form, setForm] = useState({
     title:       task?.title       || '',
     description: task?.description || '',
@@ -14,16 +17,50 @@ export default function TaskForm({ task, teams = [], members = [], onClose, onSa
     team_id:     task?.team_id     || '',
     project_id:  task?.project_id  || '',
     assigned_to: task?.assigned_to || '',
-    due_date:    task?.due_date ? task.due_date.split('T')[0] : '',
+    due_date:    task?.due_date ? String(task.due_date).split('T')[0] : '',
   })
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
+
+  // Carga miembros y proyectos del equipo seleccionado.
+  useEffect(() => {
+    const teamId = form.team_id
+    if (!teamId) {
+      setMembers([])
+      setProjects([])
+      setLoadingMeta(false)
+      return
+    }
+
+    let cancelled = false
+    setLoadingMeta(true)
+    Promise.all([
+      getTeamMembers(teamId).catch(() => []),
+      getTeamProjects(teamId).catch(() => []),
+    ])
+      .then(([nextMembers, nextProjects]) => {
+        if (cancelled) return
+        setMembers(nextMembers || [])
+        setProjects(nextProjects || [])
+      })
+      .finally(() => { if (!cancelled) setLoadingMeta(false) })
+
+    return () => { cancelled = true }
+  }, [form.team_id])
+
+  const handleTeamChange = (value) => {
+    // Al cambiar de equipo, proyecto y asignado dejan de ser válidos.
+    setForm(f => ({ ...f, team_id: value, project_id: '', assigned_to: '' }))
+  }
 
   const handleSave = async () => {
     if (!form.title.trim()) { toast('Title is required', 'warn'); return }
     setLoading(true)
     try {
       const payload = {
-        ...form,
+        title:       form.title.trim(),
+        description: form.description,
+        status:      form.status,
+        priority:    form.priority,
         team_id:     form.team_id     ? Number(form.team_id)     : null,
         project_id:  form.project_id  ? Number(form.project_id)  : null,
         assigned_to: form.assigned_to ? Number(form.assigned_to) : null,
@@ -37,64 +74,86 @@ export default function TaskForm({ task, teams = [], members = [], onClose, onSa
   }
 
   return (
-    <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
+    <form
+      onSubmit={e => { e.preventDefault(); handleSave() }}
+      style={{ display:'flex', flexDirection:'column', gap:16 }}>
+
       <div>
-        <label className="label">Title *</label>
-        <input className="input" placeholder="e.g. Implement login page" value={form.title} onChange={e=>set('title',e.target.value)} />
+        <label className="label" htmlFor="task-title">Title *</label>
+        <input id="task-title" className="input" autoFocus placeholder="e.g. Implement login page"
+          value={form.title} onChange={e=>set('title',e.target.value)} required />
       </div>
+
       <div>
-        <label className="label">Description</label>
-        <textarea className="input" rows={3} placeholder="What needs to be done?" value={form.description}
-          onChange={e=>set('description',e.target.value)} style={{ resize:'vertical', minHeight:72 }} />
+        <label className="label" htmlFor="task-description">Description</label>
+        <textarea id="task-description" className="input" rows={3} placeholder="What needs to be done?"
+          value={form.description} onChange={e=>set('description',e.target.value)}
+          style={{ resize:'vertical', minHeight:72 }} />
       </div>
+
       <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
         <div>
-          <label className="label">Status</label>
-          <select className="input" value={form.status} onChange={e=>set('status',e.target.value)}>
+          <label className="label" htmlFor="task-status">Status</label>
+          <select id="task-status" className="input" value={form.status} onChange={e=>set('status',e.target.value)}>
             <option value="todo">To Do</option>
             <option value="in_progress">In Progress</option>
             <option value="done">Done</option>
           </select>
         </div>
         <div>
-          <label className="label">Priority</label>
-          <select className="input" value={form.priority} onChange={e=>set('priority',e.target.value)}>
+          <label className="label" htmlFor="task-priority">Priority</label>
+          <select id="task-priority" className="input" value={form.priority} onChange={e=>set('priority',e.target.value)}>
             <option value="low">Low</option>
             <option value="medium">Medium</option>
             <option value="high">High</option>
           </select>
         </div>
       </div>
+
       <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
-        {teams.length > 0 && (
-          <div>
-            <label className="label">Team</label>
-            <select className="input" value={form.team_id} onChange={e=>set('team_id',e.target.value)}>
-              <option value="">No Team</option>
-              {teams.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
-          </div>
-        )}
-        {members.length > 0 && (
-          <div>
-            <label className="label">Assign To</label>
-            <select className="input" value={form.assigned_to} onChange={e=>set('assigned_to',e.target.value)}>
-              <option value="">Unassigned</option>
-              {members.map(m=><option key={m.id} value={m.id}>{m.username}</option>)}
-            </select>
-          </div>
-        )}
         <div>
-          <label className="label">Due Date</label>
-          <input className="input" type="date" value={form.due_date} onChange={e=>set('due_date',e.target.value)} />
+          <label className="label" htmlFor="task-team">Team</label>
+          <select id="task-team" className="input" value={form.team_id} onChange={e=>handleTeamChange(e.target.value)}>
+            <option value="">No Team</option>
+            {teams.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="task-project">Project</label>
+          <select id="task-project" className="input" value={form.project_id}
+            onChange={e=>set('project_id', e.target.value)}
+            disabled={!form.team_id || loadingMeta || projects.length === 0}>
+            <option value="">
+              {!form.team_id ? 'Select a team first' : projects.length === 0 ? 'No projects' : 'No Project'}
+            </option>
+            {projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
         </div>
       </div>
+
+      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
+        <div>
+          <label className="label" htmlFor="task-assignee">Assign To</label>
+          <select id="task-assignee" className="input" value={form.assigned_to}
+            onChange={e=>set('assigned_to', e.target.value)}
+            disabled={!form.team_id || loadingMeta}>
+            <option value="">{!form.team_id ? 'Select a team first' : 'Unassigned'}</option>
+            {members.map(m=><option key={m.id} value={m.id}>{m.username}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="task-due-date">Due Date</label>
+          <input id="task-due-date" className="input" type="date" value={form.due_date}
+            onChange={e=>set('due_date',e.target.value)} />
+        </div>
+      </div>
+
       <div style={{ display:'flex', gap:10, justifyContent:'flex-end', paddingTop:6 }}>
-        <button className="btn-ghost" onClick={onClose}>Cancel</button>
-        <button className="btn-primary" onClick={handleSave} disabled={loading}>
+        <button type="button" className="btn-ghost" onClick={onClose}>Cancel</button>
+        <button type="submit" className="btn-primary" disabled={loading}>
           {loading ? <Spinner size={16} color="#fff" /> : task?.id ? 'Save Changes' : 'Create Task'}
         </button>
       </div>
-    </div>
+    </form>
   )
 }
