@@ -330,16 +330,12 @@ function TeamDetailModal({ team, tasks, currentEmail, onRemoveMember, onClose, t
                 <div className="a-scale" style={{ padding:'12px 14px', borderRadius:12, marginBottom:14,
                   background:inviteResult.email_sent?'rgba(0,229,160,.07)':'rgba(255,181,71,.07)',
                   border:`1px solid ${inviteResult.email_sent?'rgba(0,229,160,.25)':'rgba(255,181,71,.25)'}` }}>
-                  <div style={{ fontSize:13, fontWeight:600, marginBottom: inviteResult.email_sent ? 0 : 8, color:inviteResult.email_sent?'var(--green)':'var(--amber)' }}>
-                    {inviteResult.email_sent?'✉ Email sent!':'⚠ Email not configured — share this link manually'}
+                  <div style={{ fontSize:13, fontWeight:600, marginBottom: inviteResult.email_sent ? 0 : 6, color:inviteResult.email_sent?'var(--green)':'var(--amber)' }}>
+                    {inviteResult.email_sent ? '✉ Email sent!' : '⚠ Invitation created, but email could not be sent'}
                   </div>
                   {!inviteResult.email_sent && (
-                    <div style={{ display:'flex', gap:8, alignItems:'center' }}>
-                      <code style={{ flex:1, fontSize:10, background:'var(--bg-input)', padding:'6px 8px', borderRadius:6, color:'var(--accent)', wordBreak:'break-all', fontFamily:"'JetBrains Mono',monospace", border:'1px solid var(--border)' }}>
-                        {window.location.origin}/invite/accept?token={inviteResult.invite_token}
-                      </code>
-                      <button type="button" onClick={()=>{navigator.clipboard.writeText(`${window.location.origin}/invite/accept?token=${inviteResult.invite_token}`);toast('Link copied!')}}
-                        className="btn-ghost" aria-label="Copy invite link" style={{ flexShrink:0, fontSize:11, padding:'6px 10px' }}>📋</button>
+                    <div style={{ fontSize:12, color:'var(--text-2)', lineHeight:1.5 }}>
+                      El enlace de invitación se envía por email por seguridad y no se muestra en pantalla. Verificá la configuración de Brevo y reintentá la invitación.
                     </div>
                   )}
                   <button type="button" onClick={()=>setInviteResult(null)} style={{ background:'none', border:'none', color:'var(--text-2)', cursor:'pointer', fontSize:12, marginTop:8, fontFamily:"'Inter',sans-serif" }}>Dismiss ✕</button>
