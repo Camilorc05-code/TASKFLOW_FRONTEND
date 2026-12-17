@@ -5,6 +5,8 @@ import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import Spinner from '../components/ui/Spinner'
 import { AuthShell } from '../components/AuthShell'
+import { storage } from '../services/storage'
+import { safeRedirectPath } from '../utils/helpers'
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -23,18 +25,15 @@ export default function LoginPage() {
     setLoading(true)
     try {
       const data = await login(form.email, form.password)
-      logIn(data.user.username, data.access_token, data.user.email)
+      logIn(data.user.username, data.access_token, data.user.email, data.user.id)
       toast(`Welcome back, ${data.user.username}! 🎉`)
 
       // Si venía de una invitación, continuar ese flujo.
-      const pendingInvite = params.get('token') || localStorage.getItem('taskflow_pending_invite')
-      const redirect = params.get('redirect')
+      const pendingInvite = params.get('token') || storage.get('taskflow_pending_invite')
       if (pendingInvite) {
         navigate(`/invite/accept?token=${encodeURIComponent(pendingInvite)}`, { replace: true })
-      } else if (redirect && redirect.startsWith('/') && !redirect.startsWith('//')) {
-        navigate(redirect, { replace: true })
       } else {
-        navigate('/dashboard', { replace: true })
+        navigate(safeRedirectPath(params.get('redirect')), { replace: true })
       }
     } catch (e) { toast(e.message, 'error') }
     finally { setLoading(false) }

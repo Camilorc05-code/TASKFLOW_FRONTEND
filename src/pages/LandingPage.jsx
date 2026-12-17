@@ -25,7 +25,7 @@ export default function LandingPage() {
   }, [])
 
   return (
-    <div style={{ minHeight:'100vh', background:'var(--bg)', overflowX:'hidden' }}>
+    <main style={{ minHeight:'100vh', background:'var(--bg)', overflowX:'hidden' }}>
 
       {/* ── Background ── */}
       <div style={{ position:'fixed', inset:0, pointerEvents:'none', zIndex:0, overflow:'hidden' }}>
@@ -156,6 +156,6 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
-    </div>
+    </main>
   )
 }

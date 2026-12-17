@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 
 export function AuthShell({ title, sub, children }) {
   return (
-    <div style={{
+    <main style={{
       minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center',
       padding:24, position:'relative', overflow:'hidden', background:'var(--bg)',
     }}>
@@ -31,6 +31,6 @@ export function AuthShell({ title, sub, children }) {
           {children}
         </div>
       </div>
-    </div>
+    </main>
   )
 }

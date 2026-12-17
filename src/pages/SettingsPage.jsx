@@ -70,7 +70,7 @@ function ProfilePanel({ toast }) {
         username: form.username.trim(),
         email: form.email.trim(),
       })
-      updateUser(response.user.username, response.user.email, response.access_token)
+      updateUser(response.user.username, response.user.email, response.access_token, response.user.id)
       setForm({ username: response.user.username, email: response.user.email })
       toast(emailChanged ? 'Profile updated. Your email was changed.' : 'Profile updated successfully')
     } catch (e) {
@@ -129,6 +129,7 @@ function ProfilePanel({ toast }) {
 }
 
 function SecurityPanel({ toast }) {
+  const { user, email, updateUser } = useAuth()
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState({ current_password:'', new_password:'', confirm:'' })
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
@@ -142,7 +143,9 @@ function SecurityPanel({ toast }) {
     if (form.new_password.length < 6) { toast('Min 6 characters', 'warn'); return }
     setLoading(true)
     try {
-      await changePassword({ current_password:form.current_password, new_password:form.new_password })
+      const data = await changePassword({ current_password:form.current_password, new_password:form.new_password })
+      // El backend rota el JWT al cambiar la clave; conservamos la sesión.
+      if (data?.access_token) updateUser(user, email, data.access_token)
       toast('Password changed! 🔐')
       setForm({ current_password:'', new_password:'', confirm:'' })
     } catch (e) { toast(e.message, 'error') }

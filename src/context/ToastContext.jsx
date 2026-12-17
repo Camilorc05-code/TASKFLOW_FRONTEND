@@ -41,8 +41,6 @@ export function ToastProvider({ children }) {
           <div key={t.id}
             role={t.type === 'error' ? 'alert' : 'status'}
             aria-live={t.type === 'error' ? 'assertive' : 'polite'}
-            onClick={() => dismiss(t.id)}
-            title="Dismiss"
             style={{
               display:'flex', alignItems:'center', gap:12,
               padding:'14px 20px', borderRadius:14,
@@ -52,10 +50,21 @@ export function ToastProvider({ children }) {
               fontSize:14, fontWeight:500, minWidth:260, maxWidth:400,
               boxShadow:'0 16px 48px rgba(0,0,0,.6), 0 2px 8px rgba(0,0,0,.4)',
               animation:'toastIn .4s cubic-bezier(.22,.68,0,1.2)',
-              pointerEvents:'auto', cursor:'pointer',
+              pointerEvents:'auto',
             }}>
             <span aria-hidden="true" style={{ fontSize:20, flexShrink:0 }}>{t.type==='error'?'✗':t.type==='warn'?'⚠':'✓'}</span>
-            <span style={{ flex:1, lineHeight:1.4 }}>{t.msg}</span>
+            <button
+              type="button"
+              onClick={() => dismiss(t.id)}
+              aria-label="Dismiss notification"
+              style={{
+                flex:1, display:'flex', alignItems:'center',
+                background:'none', border:'none', color:'inherit',
+                font:'inherit', textAlign:'left', cursor:'pointer', padding:0,
+              }}
+            >
+              <span style={{ lineHeight:1.4 }}>{t.msg}</span>
+            </button>
           </div>
         ))}
       </div>
