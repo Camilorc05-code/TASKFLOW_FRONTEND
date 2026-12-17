@@ -10,7 +10,7 @@ import Spinner from '../components/ui/Spinner'
 export default function DashboardPage() {
   const { user }  = useAuth()
   const navigate  = useNavigate()
-  const { tasks, loading } = useTasks()
+  const { tasks, loading, error, refresh } = useTasks()
   const { teams } = useTeams()
 
   const stats = {
@@ -25,6 +25,13 @@ export default function DashboardPage() {
   if (loading) return (
     <div style={{ flex:1, display:'flex', alignItems:'center', justifyContent:'center', flexDirection:'column', gap:16 }}>
       <Spinner size={44} /><p style={{ color:'var(--text-2)' }}>Loading workspace...</p>
+    </div>
+  )
+
+  if (error) return (
+    <div style={{ flex:1, display:'flex', alignItems:'center', justifyContent:'center', flexDirection:'column', gap:16 }}>
+      <p style={{ color:'var(--text-2)', fontSize:14 }}>No se pudieron cargar las tareas: {error}</p>
+      <button type="button" className="btn-primary" onClick={refresh}>Retry</button>
     </div>
   )
 

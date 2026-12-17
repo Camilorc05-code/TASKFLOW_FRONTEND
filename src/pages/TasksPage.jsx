@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { deleteTask } from '../services/api'
 import { useToast } from '../context/ToastContext'
 import { useConfirm } from '../context/ConfirmContext'
+import { useAuth } from '../context/AuthContext'
 import { useTasks } from '../hooks/useTasks'
 import { useTeams } from '../hooks/useTeams'
 import { STATUS_CONFIG, PRIORITY_CONFIG } from '../utils/constants'
@@ -13,11 +14,21 @@ import Spinner from '../components/ui/Spinner'
 export default function TasksPage() {
   const { toast }   = useToast()
   const confirm     = useConfirm()
+  const { userId }  = useAuth()
   const { tasks, loading, error, refresh } = useTasks()
   const { teams }   = useTeams()
   const [filter, setFilter]         = useState({ status:'', priority:'', search:'' })
   const [editTask, setEditTask]     = useState(null)
   const [showCreate, setShowCreate] = useState(false)
+
+  const teamById = Object.fromEntries(teams.map(t => [t.id, t]))
+  const canManageTask = (task) => {
+    if (!task) return false
+    if (task.team_id == null) return task.owner_id === userId
+    const team = teamById[task.team_id]
+    if (team && team.owner_id === userId) return true
+    return task.assigned_to === userId
+  }
 
   const filtered = tasks.filter(t =>
     (!filter.status   || t.status   === filter.status) &&
@@ -117,10 +128,12 @@ export default function TasksPage() {
                   <span className="badge" style={{ background:`${sta.dot}18`, color:sta.dot, fontSize:11 }}>{sta.label}</span>
                   <span className="badge" style={{ background:`${pri.color}14`, color:pri.color, fontSize:11 }}>{pri.icon} {pri.label}</span>
                   {task.due_date && <span style={{ fontSize:11, color: overdue ? 'var(--red)' : 'var(--text-2)' }}>📅 {formatDate(task.due_date)}</span>}
-                  <div style={{ display:'flex', gap:4, marginLeft:'auto' }}>
-                    <button type="button" onClick={()=>setEditTask(task)} aria-label={`Edit ${task.title}`} style={{ background:'none', border:'none', color:'var(--accent)', cursor:'pointer', fontSize:15, padding:'2px 4px' }}>✎</button>
-                    <button type="button" onClick={()=>handleDelete(task)} aria-label={`Delete ${task.title}`} style={{ background:'none', border:'none', color:'var(--red)', cursor:'pointer', fontSize:15, padding:'2px 4px' }}>✕</button>
-                  </div>
+                  {canManageTask(task) && (
+                    <div style={{ display:'flex', gap:4, marginLeft:'auto' }}>
+                      <button type="button" onClick={()=>setEditTask(task)} aria-label={`Edit ${task.title}`} style={{ background:'none', border:'none', color:'var(--accent)', cursor:'pointer', fontSize:15, padding:'2px 4px' }}>✎</button>
+                      <button type="button" onClick={()=>handleDelete(task)} aria-label={`Delete ${task.title}`} style={{ background:'none', border:'none', color:'var(--red)', cursor:'pointer', fontSize:15, padding:'2px 4px' }}>✕</button>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -137,10 +150,14 @@ export default function TasksPage() {
                 {formatDate(task.due_date)}{overdue ? ' · Overdue' : ''}
               </div>
               <div style={{ alignSelf:'center', display:'flex', gap:6 }}>
-                <button type="button" onClick={()=>setEditTask(task)} aria-label={`Edit ${task.title}`} style={{ background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:15, padding:'2px 5px', transition:'color .15s' }}
-                  onMouseEnter={e=>e.target.style.color='var(--accent)'} onMouseLeave={e=>e.target.style.color='var(--text-3)'}>✎</button>
-                <button type="button" onClick={()=>handleDelete(task)} aria-label={`Delete ${task.title}`} style={{ background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:15, padding:'2px 5px', transition:'color .15s' }}
-                  onMouseEnter={e=>e.target.style.color='var(--red)'} onMouseLeave={e=>e.target.style.color='var(--text-3)'}>✕</button>
+                {canManageTask(task) && (
+                  <>
+                    <button type="button" onClick={()=>setEditTask(task)} aria-label={`Edit ${task.title}`} style={{ background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:15, padding:'2px 5px', transition:'color .15s' }}
+                      onMouseEnter={e=>e.target.style.color='var(--accent)'} onMouseLeave={e=>e.target.style.color='var(--text-3)'}>✎</button>
+                    <button type="button" onClick={()=>handleDelete(task)} aria-label={`Delete ${task.title}`} style={{ background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:15, padding:'2px 5px', transition:'color .15s' }}
+                      onMouseEnter={e=>e.target.style.color='var(--red)'} onMouseLeave={e=>e.target.style.color='var(--text-3)'}>✕</button>
+                  </>
+                )}
               </div>
             </div>
           )

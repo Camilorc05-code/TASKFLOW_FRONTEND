@@ -9,7 +9,7 @@ const STATUS_CFG = {
   completed: { label: 'Completed',  color: '#7c6dfa', bg: 'rgba(124,109,250,.12)' },
 }
 
-export default function SprintCard({ sprint, items, onRefresh, onSelectSprint, selected }) {
+export default function SprintCard({ sprint, items, onRefresh, onSelectSprint, selected, canManage = true }) {
   const { toast } = useToast()
   const confirm   = useConfirm()
   const cfg  = STATUS_CFG[sprint.status] || STATUS_CFG.planning
@@ -19,6 +19,7 @@ export default function SprintCard({ sprint, items, onRefresh, onSelectSprint, s
   const [busy, setBusy] = useState(false)
 
   const handleDelete = async () => {
+    if (!canManage) { toast('Solo el propietario puede administrar sprints.', 'warn'); return }
     const ok = await confirm({
       title: 'Delete sprint',
       message: `Delete "${sprint.name}"? Items will return to the backlog.`,
@@ -33,6 +34,7 @@ export default function SprintCard({ sprint, items, onRefresh, onSelectSprint, s
   }
 
   const handleToggleStatus = async () => {
+    if (!canManage) { toast('Solo el propietario puede administrar sprints.', 'warn'); return }
     const next = sprint.status === 'planning' ? 'active' : sprint.status === 'active' ? 'completed' : 'planning'
     setBusy(true)
     try {
@@ -79,22 +81,24 @@ export default function SprintCard({ sprint, items, onRefresh, onSelectSprint, s
           </div>
           {sprint.goal && <p style={{ fontSize:13, color:'var(--text-2)', lineHeight:1.4, display:'-webkit-box', WebkitLineClamp:2, WebkitBoxOrient:'vertical', overflow:'hidden' }}>{sprint.goal}</p>}
         </div>
-        <div style={{ display:'flex', gap:6, marginLeft:12, flexShrink:0 }}>
-          {sprint.status !== 'completed' && (
-            <button type="button" onClick={e => { e.stopPropagation(); handleToggleStatus() }}
+        {canManage && (
+          <div style={{ display:'flex', gap:6, marginLeft:12, flexShrink:0 }}>
+            {sprint.status !== 'completed' && (
+              <button type="button" onClick={e => { e.stopPropagation(); handleToggleStatus() }}
+                disabled={busy}
+                aria-label={sprint.status === 'planning' ? `Start ${sprint.name}` : `Complete ${sprint.name}`}
+                style={{ fontSize:11, padding:'4px 10px', borderRadius:7, border:'none', background: sprint.status==='planning' ? 'rgba(0,229,179,.12)' : 'rgba(136,145,176,.12)', color: sprint.status==='planning' ? 'var(--teal)' : 'var(--text-2)', cursor:'pointer', fontWeight:600, fontFamily:"'Inter',sans-serif", transition:'all .15s' }}>
+                {sprint.status === 'planning' ? '▶ Start' : '✓ Complete'}
+              </button>
+            )}
+            <button type="button" onClick={e => { e.stopPropagation(); handleDelete() }}
               disabled={busy}
-              aria-label={sprint.status === 'planning' ? `Start ${sprint.name}` : `Complete ${sprint.name}`}
-              style={{ fontSize:11, padding:'4px 10px', borderRadius:7, border:'none', background: sprint.status==='planning' ? 'rgba(0,229,179,.12)' : 'rgba(136,145,176,.12)', color: sprint.status==='planning' ? 'var(--teal)' : 'var(--text-2)', cursor:'pointer', fontWeight:600, fontFamily:"'Inter',sans-serif", transition:'all .15s' }}>
-              {sprint.status === 'planning' ? '▶ Start' : '✓ Complete'}
-            </button>
-          )}
-          <button type="button" onClick={e => { e.stopPropagation(); handleDelete() }}
-            disabled={busy}
-            aria-label={`Delete ${sprint.name}`}
-            style={{ background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:16, padding:'2px 5px', transition:'color .15s' }}
-            onMouseEnter={e => e.target.style.color = 'var(--red)'}
-            onMouseLeave={e => e.target.style.color = 'var(--text-3)'}>✕</button>
-        </div>
+              aria-label={`Delete ${sprint.name}`}
+              style={{ background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:16, padding:'2px 5px', transition:'color .15s' }}
+              onMouseEnter={e => e.target.style.color = 'var(--red)'}
+              onMouseLeave={e => e.target.style.color = 'var(--text-3)'}>✕</button>
+          </div>
+        )}
       </div>
 
       {/* Dates */}

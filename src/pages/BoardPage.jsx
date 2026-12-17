@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { updateTask, deleteTask } from '../services/api'
 import { useToast } from '../context/ToastContext'
 import { useConfirm } from '../context/ConfirmContext'
+import { useAuth } from '../context/AuthContext'
 import { useTasks } from '../hooks/useTasks'
 import { useTeams } from '../hooks/useTeams'
 import { STATUS_CONFIG } from '../utils/constants'
@@ -13,6 +14,7 @@ import Spinner from '../components/ui/Spinner'
 export default function BoardPage() {
   const { toast } = useToast()
   const confirm   = useConfirm()
+  const { userId } = useAuth()
   const { tasks, loading, error, refresh } = useTasks()
   const { teams } = useTeams()
   const [dragTask, setDragTask]         = useState(null)
@@ -20,10 +22,20 @@ export default function BoardPage() {
   const [showCreate, setShowCreate]     = useState(false)
   const [createStatus, setCreateStatus] = useState('todo')
 
+  const teamById = Object.fromEntries(teams.map(t => [t.id, t]))
+  const canManageTask = (task) => {
+    if (!task) return false
+    if (task.team_id == null) return task.owner_id === userId
+    const team = teamById[task.team_id]
+    if (team && team.owner_id === userId) return true
+    return task.assigned_to === userId
+  }
+
   const byStatus = s => tasks.filter(t => t.status === s)
 
   const moveTask = async (task, status) => {
     if (!task || task.status === status) return
+    if (!canManageTask(task)) { toast('Solo podés modificar tareas asignadas a vos.', 'warn'); return }
     try {
       // Solo enviamos el campo que cambia; el backend conserva el resto.
       await updateTask(task.id, { status })
@@ -42,6 +54,7 @@ export default function BoardPage() {
 
   const handleDelete = async (id) => {
     const task = tasks.find(t => t.id === id)
+    if (!canManageTask(task)) { toast('Solo podés eliminar tareas asignadas a vos.', 'warn'); return }
     const ok = await confirm({
       title: 'Delete task',
       message: task ? `Delete "${task.title}"? This cannot be undone.` : 'Delete this task? This cannot be undone.',
@@ -91,6 +104,7 @@ export default function BoardPage() {
               onDrop={handleDrop}
               onDragStart={setDragTask}
               onStatusChange={handleStatusChange}
+              canManageTask={canManageTask}
               onAddTask={s => { setCreateStatus(s); setShowCreate(true) }}
             />
           </div>

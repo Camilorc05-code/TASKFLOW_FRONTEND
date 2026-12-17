@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createTask, updateTask, getTeamMembers, getTeamProjects } from '../../services/api'
 import { useToast } from '../../context/ToastContext'
+import { useAuth } from '../../context/AuthContext'
 import Spinner from '../ui/Spinner'
 
 export default function TaskForm({ task, teams = [], onClose, onSave }) {
@@ -20,6 +21,13 @@ export default function TaskForm({ task, teams = [], onClose, onSave }) {
     due_date:    task?.due_date ? String(task.due_date).split('T')[0] : '',
   })
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
+
+  const selectedTeam = teams.find(t => String(t.id) === String(form.team_id))
+  const isTeamOwner = form.team_id ? selectedTeam?.owner_id === userId : true
+  const editingTeamTask = Boolean(task?.id && task?.team_id)
+  const memberRestricted = Boolean(form.team_id) && !isTeamOwner
+  // Miembro editando tarea de equipo: solo contenido/estado; relaciones bloqueadas.
+  const canEditRelations = !editingTeamTask || isTeamOwner
 
   // Carga miembros y proyectos del equipo seleccionado.
   useEffect(() => {
@@ -52,6 +60,11 @@ export default function TaskForm({ task, teams = [], onClose, onSave }) {
     setForm(f => ({ ...f, team_id: value, project_id: '', assigned_to: '' }))
   }
 
+  // Miembros solo pueden asignarse la tarea a sí mismos.
+  const assigneeOptions = (form.team_id && !isTeamOwner)
+    ? members.filter(m => m.id === userId)
+    : members
+
   const handleSave = async () => {
     if (!form.title.trim()) { toast('Title is required', 'warn'); return }
     setLoading(true)
@@ -61,10 +74,13 @@ export default function TaskForm({ task, teams = [], onClose, onSave }) {
         description: form.description,
         status:      form.status,
         priority:    form.priority,
-        team_id:     form.team_id     ? Number(form.team_id)     : null,
-        project_id:  form.project_id  ? Number(form.project_id)  : null,
-        assigned_to: form.assigned_to ? Number(form.assigned_to) : null,
         due_date:    form.due_date    || null,
+      }
+      // Un miembro no puede enviar relaciones: el backend las rechaza.
+      if (!editingTeamTask || isTeamOwner) {
+        payload.team_id     = form.team_id     ? Number(form.team_id)     : null
+        payload.project_id  = form.project_id  ? Number(form.project_id)  : null
+        payload.assigned_to = form.assigned_to ? Number(form.assigned_to) : null
       }
       if (task?.id) { await updateTask(task.id, payload); toast('Task updated!') }
       else          { await createTask(payload);           toast('Task created!') }
@@ -110,10 +126,15 @@ export default function TaskForm({ task, teams = [], onClose, onSave }) {
         </div>
       </div>
 
+      {editingTeamTask && !isTeamOwner && (
+        <div style={{ padding:'10px 12px', borderRadius:10, background:'rgba(124,109,250,.08)', border:'1px solid rgba(124,109,250,.2)', fontSize:12, color:'var(--text-2)' }}>
+          Solo podés editar el contenido y el estado de las tareas asignadas a vos. La asignación y el equipo los gestiona el propietario.
+        </div>
+      )}
       <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
         <div>
           <label className="label" htmlFor="task-team">Team</label>
-          <select id="task-team" className="input" value={form.team_id} onChange={e=>handleTeamChange(e.target.value)}>
+          <select id="task-team" className="input" value={form.team_id} onChange={e=>handleTeamChange(e.target.value)} disabled={!canEditRelations}>
             <option value="">No Team</option>
             {teams.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
@@ -122,7 +143,7 @@ export default function TaskForm({ task, teams = [], onClose, onSave }) {
           <label className="label" htmlFor="task-project">Project</label>
           <select id="task-project" className="input" value={form.project_id}
             onChange={e=>set('project_id', e.target.value)}
-            disabled={!form.team_id || loadingMeta || projects.length === 0}>
+            disabled={!canEditRelations || !form.team_id || loadingMeta || projects.length === 0}>
             <option value="">
               {!form.team_id ? 'Select a team first' : projects.length === 0 ? 'No projects' : 'No Project'}
             </option>
@@ -136,9 +157,9 @@ export default function TaskForm({ task, teams = [], onClose, onSave }) {
           <label className="label" htmlFor="task-assignee">Assign To</label>
           <select id="task-assignee" className="input" value={form.assigned_to}
             onChange={e=>set('assigned_to', e.target.value)}
-            disabled={!form.team_id || loadingMeta}>
-            <option value="">{!form.team_id ? 'Select a team first' : 'Unassigned'}</option>
-            {members.map(m=><option key={m.id} value={m.id}>{m.username}</option>)}
+            disabled={!canEditRelations || !form.team_id || loadingMeta}>
+            <option value="">{!form.team_id ? 'Select a team first' : (memberRestricted ? 'Unassigned / me' : 'Unassigned')}</option>
+            {assigneeOptions.map(m=><option key={m.id} value={m.id}>{m.username}{m.id===userId?' (you)':''}</option>)}
           </select>
         </div>
         <div>

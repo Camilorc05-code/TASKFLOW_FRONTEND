@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { STATUS_CONFIG } from '../../utils/constants'
 import TaskCard from '../tasks/TaskCard'
 
-export default function KanbanColumn({ status, tasks, onEdit, onDelete, onDrop, onAddTask, onDragStart, onStatusChange }) {
+export default function KanbanColumn({ status, tasks, onEdit, onDelete, onDrop, onAddTask, onDragStart, onStatusChange, canManageTask }) {
   const [over, setOver] = useState(false)
   const cfg = STATUS_CONFIG[status]
   const labelId = `col-${status}-label`
@@ -42,8 +42,9 @@ export default function KanbanColumn({ status, tasks, onEdit, onDelete, onDrop, 
               onEdit={onEdit}
               onDelete={onDelete}
               onStatusChange={onStatusChange}
-              draggable
-              onDragStart={()=>onDragStart(task)}
+              draggable={canManageTask ? canManageTask(task) : true}
+              canManage={canManageTask ? canManageTask(task) : true}
+              onDragStart={()=> (canManageTask ? canManageTask(task) : true) && onDragStart(task)}
             />
           </div>
         ))}

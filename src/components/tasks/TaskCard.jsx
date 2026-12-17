@@ -1,7 +1,7 @@
 import { PRIORITY_CONFIG, STATUS_CONFIG } from '../../utils/constants'
 import { formatDate, isOverdue } from '../../utils/helpers'
 
-export default function TaskCard({ task, onEdit, onDelete, onStatusChange, draggable, onDragStart }) {
+export default function TaskCard({ task, onEdit, onDelete, onStatusChange, draggable, onDragStart, canManage = true }) {
   const pri = PRIORITY_CONFIG[task.priority] || PRIORITY_CONFIG.medium
   const sta = STATUS_CONFIG[task.status]     || STATUS_CONFIG.todo
   const overdue = isOverdue(task.due_date, task.status)
@@ -20,14 +20,16 @@ export default function TaskCard({ task, onEdit, onDelete, onStatusChange, dragg
       {/* Header */}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:8 }}>
         <h4 style={{ fontSize:14, fontWeight:600, lineHeight:1.35, flex:1, marginRight:8 }}>{task.title}</h4>
-        <div style={{ display:'flex', gap:4, flexShrink:0 }}>
-          <button type="button" onClick={() => onEdit(task)} aria-label={`Edit ${task.title}`}
-            style={{ background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:15, padding:'2px 4px', borderRadius:4, transition:'color .15s' }}
-            onMouseEnter={e=>e.target.style.color='var(--accent)'} onMouseLeave={e=>e.target.style.color='var(--text-3)'}>✎</button>
-          <button type="button" onClick={() => onDelete(task.id)} aria-label={`Delete ${task.title}`}
-            style={{ background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:15, padding:'2px 4px', borderRadius:4, transition:'color .15s' }}
-            onMouseEnter={e=>e.target.style.color='var(--red)'} onMouseLeave={e=>e.target.style.color='var(--text-3)'}>✕</button>
-        </div>
+        {canManage && (
+          <div style={{ display:'flex', gap:4, flexShrink:0 }}>
+            <button type="button" onClick={() => onEdit(task)} aria-label={`Edit ${task.title}`}
+              style={{ background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:15, padding:'2px 4px', borderRadius:4, transition:'color .15s' }}
+              onMouseEnter={e=>e.target.style.color='var(--accent)'} onMouseLeave={e=>e.target.style.color='var(--text-3)'}>✎</button>
+            <button type="button" onClick={() => onDelete(task.id)} aria-label={`Delete ${task.title}`}
+              style={{ background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:15, padding:'2px 4px', borderRadius:4, transition:'color .15s' }}
+              onMouseEnter={e=>e.target.style.color='var(--red)'} onMouseLeave={e=>e.target.style.color='var(--text-3)'}>✕</button>
+          </div>
+        )}
       </div>
 
       {task.description && (
@@ -53,7 +55,7 @@ export default function TaskCard({ task, onEdit, onDelete, onStatusChange, dragg
       </div>
 
       {/* Alternativa accesible al drag & drop: mover con teclado */}
-      {onStatusChange && (
+      {onStatusChange && canManage && (
         <label style={{ display:'flex', alignItems:'center', gap:6, marginTop:10, fontSize:11, color:'var(--text-3)' }}>
           Move to
           <select

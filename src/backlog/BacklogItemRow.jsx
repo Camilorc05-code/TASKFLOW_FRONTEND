@@ -15,7 +15,7 @@ const PRI_CFG = {
   high:   { color:'#ff5470', icon:'▲', label:'High'   },
 }
 
-export default function BacklogItemRow({ item, sprints, onRefresh, onEdit, isDragging, onDragStart, onDragEnd }) {
+export default function BacklogItemRow({ item, sprints, onRefresh, onEdit, isDragging, onDragStart, onDragEnd, canManage = true }) {
   const { toast } = useToast()
   const confirm   = useConfirm()
   const type = TYPE_CFG[item.item_type] || TYPE_CFG.task
@@ -23,6 +23,7 @@ export default function BacklogItemRow({ item, sprints, onRefresh, onEdit, isDra
   const [moving, setMoving] = useState(false)
 
   const handleMove = async (sprintId) => {
+    if (!canManage) { toast('Solo el propietario puede organizar el backlog.', 'warn'); return }
     setMoving(true)
     try {
       await moveItemToSprint(item.id, sprintId === '' ? null : Number(sprintId))
@@ -35,6 +36,7 @@ export default function BacklogItemRow({ item, sprints, onRefresh, onEdit, isDra
 
   const handleDelete = async (e) => {
     e.stopPropagation()
+    if (!canManage) { toast('Solo el propietario puede administrar el backlog.', 'warn'); return }
     const ok = await confirm({
       title: 'Delete item',
       message: `Delete "${item.title}"? This cannot be undone.`,
@@ -50,13 +52,13 @@ export default function BacklogItemRow({ item, sprints, onRefresh, onEdit, isDra
 
   return (
     <div
-      draggable
-      onDragStart={onDragStart}
-      onDragEnd={onDragEnd}
+      draggable={canManage}
+      onDragStart={canManage ? onDragStart : undefined}
+      onDragEnd={canManage ? onDragEnd : undefined}
       style={{
         display:'flex', alignItems:'center', gap:12, padding:'11px 16px',
         borderBottom:'1px solid var(--border)', background:'var(--bg-card)',
-        cursor:'grab', transition:'background .15s',
+        cursor: canManage ? 'grab' : 'default', transition:'background .15s',
         opacity: isDragging ? .4 : 1,
       }}
       onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-hover)'}
@@ -96,7 +98,7 @@ export default function BacklogItemRow({ item, sprints, onRefresh, onEdit, isDra
       <select
         value={item.sprint_id || ''}
         onChange={e => handleMove(e.target.value)}
-        disabled={moving}
+        disabled={moving || !canManage}
         onClick={e => e.stopPropagation()}
         aria-label={`Sprint for ${item.title}`}
         style={{ fontSize:12, padding:'4px 8px', background:'var(--bg-input)', border:'1px solid var(--border)', borderRadius:7, color:'var(--text-2)', cursor:'pointer', maxWidth:130 }}>
@@ -105,16 +107,20 @@ export default function BacklogItemRow({ item, sprints, onRefresh, onEdit, isDra
       </select>
 
       {/* actions */}
-      <button type="button" onClick={e => { e.stopPropagation(); onEdit(item) }}
-        aria-label={`Edit ${item.title}`}
-        style={{ background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:15, padding:'2px 5px', transition:'color .15s', flexShrink:0 }}
-        onMouseEnter={e => e.target.style.color = 'var(--accent)'}
-        onMouseLeave={e => e.target.style.color = 'var(--text-3)'}>✎</button>
-      <button type="button" onClick={handleDelete}
-        aria-label={`Delete ${item.title}`}
-        style={{ background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:15, padding:'2px 5px', transition:'color .15s', flexShrink:0 }}
-        onMouseEnter={e => e.target.style.color = 'var(--red)'}
-        onMouseLeave={e => e.target.style.color = 'var(--text-3)'}>✕</button>
+      {canManage && (
+        <>
+          <button type="button" onClick={e => { e.stopPropagation(); onEdit(item) }}
+            aria-label={`Edit ${item.title}`}
+            style={{ background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:15, padding:'2px 5px', transition:'color .15s', flexShrink:0 }}
+            onMouseEnter={e => e.target.style.color = 'var(--accent)'}
+            onMouseLeave={e => e.target.style.color = 'var(--text-3)'}>✎</button>
+          <button type="button" onClick={handleDelete}
+            aria-label={`Delete ${item.title}`}
+            style={{ background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:15, padding:'2px 5px', transition:'color .15s', flexShrink:0 }}
+            onMouseEnter={e => e.target.style.color = 'var(--red)'}
+            onMouseLeave={e => e.target.style.color = 'var(--text-3)'}>✕</button>
+        </>
+      )}
     </div>
   )
 }

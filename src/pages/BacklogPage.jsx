@@ -4,6 +4,7 @@ import {
 } from '../services/backlogApi'   
 import { getTeams } from '../services/api'
 import { useToast } from '../context/ToastContext'
+import { useAuth } from '../context/AuthContext'
 import Modal         from '../components/ui/Modal'
 import Spinner       from '../components/ui/Spinner'
 import SprintCard     from '../backlog/SprintCard'       
@@ -27,6 +28,7 @@ const PRI_CFG = {
 
 export default function BacklogPage() {
   const { toast } = useToast()
+  const { userId } = useAuth()
 
   const [sprints,  setSprints]  = useState([])
   const [items,    setItems]    = useState([])
@@ -47,6 +49,15 @@ export default function BacklogPage() {
   // drag state
   const [dragItem, setDragItem] = useState(null)
   const [dropTarget, setDropTarget] = useState(null)  // sprint id or 'backlog'
+
+  // El backend decide; la UI solo refleja quién puede administrar.
+  const ownedTeams = teams.filter(t => t.owner_id === userId)
+  const canManageAnyBacklog = ownedTeams.length > 0
+  const canManageResource = (resource) => {
+    if (!resource) return false
+    if (resource.team_id == null) return resource.owner_id === userId
+    return teams.some(t => t.id === resource.team_id && t.owner_id === userId)
+  }
 
   // ── load ───────────────────────────────────────────────────────────────
   const load = useCallback(async () => {
@@ -80,6 +91,7 @@ export default function BacklogPage() {
   const handleDrop = async (e, targetSprintId) => {
     e.preventDefault()
     if (!dragItem) return
+    if (!canManageResource(dragItem)) { toast('Solo el propietario puede organizar el backlog.', 'warn'); return }
     const newSprintId = targetSprintId === 'backlog' ? null : Number(targetSprintId)
     if (dragItem.sprint_id === newSprintId) { setDragItem(null); setDropTarget(null); return }
     try {
@@ -113,14 +125,16 @@ export default function BacklogPage() {
             {activeSprint && <span style={{ marginLeft:12, color:'var(--teal)', fontWeight:600 }}>▶ {activeSprint.name} active</span>}
           </p>
         </div>
-        <div style={{ display:'flex', gap:10 }}>
-          <button type="button" className="btn-ghost" onClick={() => { setEditSprint(null); setShowSprintForm(true) }}>
-            + New Sprint
-          </button>
-          <button type="button" className="btn-primary" onClick={() => { setEditItem(null); setDefaultSprintId(null); setShowItemForm(true) }}>
-            + New Item
-          </button>
-        </div>
+        {canManageAnyBacklog && (
+          <div style={{ display:'flex', gap:10 }}>
+            <button type="button" className="btn-ghost" onClick={() => { setEditSprint(null); setShowSprintForm(true) }}>
+              + New Sprint
+            </button>
+            <button type="button" className="btn-primary" onClick={() => { setEditItem(null); setDefaultSprintId(null); setShowItemForm(true) }}>
+              + New Item
+            </button>
+          </div>
+        )}
       </div>
 
       {/* ── Stats bar ── */}
@@ -180,6 +194,7 @@ export default function BacklogPage() {
                 onRefresh={load}
                 onSelectSprint={(id) => setSelectedSprint(prev => prev === id ? null : id)}
                 selected={selectedSprint === sprint.id}
+                canManage={canManageResource(sprint)}
               />
             ))}
           </div>
@@ -205,10 +220,12 @@ export default function BacklogPage() {
                     <span style={{ fontSize:15, fontWeight:700 }}>{sprint?.name}</span>
                     <span style={{ fontSize:12, color:'var(--text-2)', background:'var(--bg-input)', padding:'2px 10px', borderRadius:6 }}>{sprintItems.length} items</span>
                   </div>
-                  <button className="btn-ghost" style={{ fontSize:12, padding:'6px 14px' }}
-                    onClick={() => { setEditItem(null); setDefaultSprintId(selectedSprint); setShowItemForm(true) }}>
-                    + Add to Sprint
-                  </button>
+                  {canManageResource(sprint) && (
+                    <button className="btn-ghost" style={{ fontSize:12, padding:'6px 14px' }}
+                      onClick={() => { setEditItem(null); setDefaultSprintId(selectedSprint); setShowItemForm(true) }}>
+                      + Add to Sprint
+                    </button>
+                  )}
                 </div>
 
                 {/* Column labels */}
@@ -237,6 +254,7 @@ export default function BacklogPage() {
                     isDragging={dragItem?.id === item.id}
                     onDragStart={() => setDragItem(item)}
                     onDragEnd={() => { setDragItem(null); setDropTarget(null) }}
+                    canManage={canManageResource(item)}
                   />
                 ))}
               </div>
@@ -253,10 +271,12 @@ export default function BacklogPage() {
           <div style={{ fontSize:13, fontWeight:700, color:'var(--text-3)', textTransform:'uppercase', letterSpacing:'.08em' }}>
             Backlog ({applyFilters(pureBacklogItems).length} items)
           </div>
-          <button className="btn-ghost" style={{ fontSize:12, padding:'6px 14px' }}
-            onClick={() => { setEditItem(null); setDefaultSprintId(null); setShowItemForm(true) }}>
-            + Add Item
-          </button>
+          {canManageAnyBacklog && (
+            <button className="btn-ghost" style={{ fontSize:12, padding:'6px 14px' }}
+              onClick={() => { setEditItem(null); setDefaultSprintId(null); setShowItemForm(true) }}>
+              + Add Item
+            </button>
+          )}
         </div>
 
         {/* Drop zone for backlog */}
@@ -284,7 +304,7 @@ export default function BacklogPage() {
               <p style={{ marginBottom:20, fontSize:14 }}>
                 {search || filterType || filterPri ? 'No items match your filters.' : 'Your backlog is empty. Add some items!'}
               </p>
-              {!search && !filterType && !filterPri && (
+              {!search && !filterType && !filterPri && canManageAnyBacklog && (
                 <button className="btn-primary" onClick={() => { setEditItem(null); setDefaultSprintId(null); setShowItemForm(true) }}>
                   + Create First Item
                 </button>
@@ -300,6 +320,7 @@ export default function BacklogPage() {
               isDragging={dragItem?.id === item.id}
               onDragStart={() => setDragItem(item)}
               onDragEnd={() => { setDragItem(null); setDropTarget(null) }}
+              canManage={canManageResource(item)}
             />
           ))}
         </div>
@@ -309,7 +330,7 @@ export default function BacklogPage() {
       <Modal open={showSprintForm} onClose={() => setShowSprintForm(false)} title={editSprint ? 'Edit Sprint' : 'New Sprint'}>
         <SprintForm
           sprint={editSprint}
-          teams={teams}
+          teams={ownedTeams}
           toast={toast}
           onClose={() => setShowSprintForm(false)}
           onSave={() => { setShowSprintForm(false); load() }}
@@ -320,7 +341,7 @@ export default function BacklogPage() {
         <ItemForm
           item={editItem ? editItem : (defaultSprintId ? { sprint_id: defaultSprintId } : null)}
           sprints={sprints}
-          teams={teams}
+          teams={ownedTeams}
           toast={toast}
           onClose={() => setShowItemForm(false)}
           onSave={() => { setShowItemForm(false); load() }}

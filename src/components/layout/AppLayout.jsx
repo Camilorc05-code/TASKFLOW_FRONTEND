@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Outlet, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import Spinner from '../ui/Spinner'
 import Sidebar from './Sidebar'
 
 const TITLES = {
@@ -14,13 +15,21 @@ const TITLES = {
 }
 
 export default function AppLayout() {
-  const { isAuthenticated, sessionExpired } = useAuth()
+  const { isAuthenticated, sessionExpired, checking } = useAuth()
   const location = useLocation()
 
   useEffect(() => {
     const title = TITLES[location.pathname]
     document.title = title ? `${title} · TaskFlow` : 'TaskFlow — Project Management'
   }, [location.pathname])
+
+  if (checking) {
+    return (
+      <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh' }}>
+        <Spinner size={28} color="var(--accent)" />
+      </div>
+    )
+  }
 
   if (!isAuthenticated) {
     return <Navigate to={sessionExpired ? '/login?expired=1' : '/login'} replace />

@@ -27,12 +27,6 @@ export const formatDate = (d) => {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-export const formatDateShort = (d) => {
-  const date = parseDate(d)
-  if (!date) return '—'
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-}
-
 export const isOverdue = (d, status) => {
   if (!d || status === 'done') return false
   const date = parseDate(d)
@@ -56,7 +50,17 @@ export const avatarGradient = (name = '') => {
   return gradients[(Number.isNaN(code) ? 0 : code) % gradients.length]
 }
 
-export const todayKey = () => {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+export const sameEmail = (a, b) =>
+  (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase()
+
+const INTERNAL_PATHS = [
+  '/dashboard', '/board', '/tasks', '/teams', '/backlog',
+  '/calendar', '/settings', '/invite/accept',
+]
+
+/** Solo permite rutas internas conocidas como destino de un redirect. */
+export const safeRedirectPath = (value, fallback = '/dashboard') => {
+  if (typeof value !== 'string') return fallback
+  const pathname = value.split('?')[0]
+  return INTERNAL_PATHS.includes(pathname) ? value : fallback
 }

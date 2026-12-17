@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import { NAV_ITEMS } from '../../utils/constants'
 import { useMobile } from '../../hooks/useMobile'
 import Avatar from '../ui/Avatar'
+import { storage } from '../../services/storage'
 
 // Guarda el estado de colapso en localStorage para persistirlo
 const COLLAPSED_KEY = 'taskflow_sidebar_collapsed'
@@ -13,7 +14,7 @@ export default function Sidebar() {
   const location          = useLocation()
   const isMobile          = useMobile(768)
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [collapsed, setCollapsed]   = useState(() => localStorage.getItem(COLLAPSED_KEY) === 'true')
+  const [collapsed, setCollapsed]   = useState(() => storage.get(COLLAPSED_KEY) === 'true')
 
   // Cerrar drawer móvil al cambiar de ruta
   useEffect(() => { setMobileOpen(false) }, [location.pathname])
@@ -36,7 +37,7 @@ export default function Sidebar() {
   const toggleCollapse = () => {
     const next = !collapsed
     setCollapsed(next)
-    localStorage.setItem(COLLAPSED_KEY, String(next))
+    storage.set(COLLAPSED_KEY, String(next))
   }
 
   // ── Sidebar interior ───────────────────────────────────────────────

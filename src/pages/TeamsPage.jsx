@@ -5,6 +5,7 @@ import { useTeams } from '../hooks/useTeams'
 import { useTasks } from '../hooks/useTasks'
 import { useAuth } from '../context/AuthContext'
 import { PRIORITY_CONFIG, STATUS_CONFIG } from '../utils/constants'
+import { sameEmail } from '../utils/helpers'
 import Modal   from '../components/ui/Modal'
 import Spinner from '../components/ui/Spinner'
 import Avatar  from '../components/ui/Avatar'
@@ -15,13 +16,11 @@ import {
   getTeamProjects, createTeamProject,
 } from '../services/api'
 
-const sameEmail = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase()
-
 export default function TeamsPage() {
   const { toast }                         = useToast()
   const confirm                           = useConfirm()
-  const { email }                         = useAuth()
-  const { teams, loading, refresh }       = useTeams()
+  const { email, userId }                 = useAuth()
+  const { teams, loading, error, refresh } = useTeams()
   const { tasks }                         = useTasks()
   const [selectedTeam, setSelectedTeam]   = useState(null)
   const [showCreate,   setShowCreate]     = useState(false)
@@ -84,6 +83,11 @@ export default function TeamsPage() {
         <div className="team-grid" style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(280px,1fr))', gap:16 }}>
           {[1,2,3].map(i => <div key={i} className="skeleton" style={{ height:160, borderRadius:16 }} />)}
         </div>
+      ) : error ? (
+        <div style={{ textAlign:'center', padding:'60px 20px', color:'var(--text-2)' }}>
+          <p style={{ marginBottom:16, fontSize:14 }}>No se pudieron cargar los equipos: {error}</p>
+          <button type="button" className="btn-primary" onClick={refresh}>Retry</button>
+        </div>
       ) : teams.length === 0 ? (
         <div style={{ textAlign:'center', padding:'60px 20px', color:'var(--text-2)' }}>
           <div style={{ fontSize:56, marginBottom:16 }}>◎</div>
@@ -102,11 +106,24 @@ export default function TeamsPage() {
                 style={{ animationDelay:`${.07*i}s`, cursor:'pointer', transition:'border-color .2s,box-shadow .2s,transform .22s', position:'relative' }}
                 onMouseEnter={e=>{e.currentTarget.style.borderColor='var(--accent)';e.currentTarget.style.boxShadow='0 0 40px var(--accent-glow)';e.currentTarget.style.transform='translateY(-3px)'}}
                 onMouseLeave={e=>{e.currentTarget.style.borderColor='var(--border)';e.currentTarget.style.boxShadow='none';e.currentTarget.style.transform=''}}>
+                {team.owner_id === userId && (
                 <button type="button" onClick={e=>{e.stopPropagation();setDeleteConfirm(team)}} title="Delete team" aria-label={`Delete team ${team.name}`}
                   style={{ position:'absolute', top:14, right:14, background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:17, padding:'3px 6px', borderRadius:6, transition:'all .15s', zIndex:1 }}
                   onMouseEnter={e=>{e.currentTarget.style.color='var(--red)';e.currentTarget.style.background='var(--red-glow)'}}
                   onMouseLeave={e=>{e.currentTarget.style.color='var(--text-3)';e.currentTarget.style.background='none'}}>🗑</button>
-                <div onClick={() => setSelectedTeam(team)}>
+                )}
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`View team ${team.name}`}
+                  onClick={() => setSelectedTeam(team)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      setSelectedTeam(team)
+                    }
+                  }}
+                >
                   <div style={{ display:'flex', alignItems:'flex-start', gap:14, marginBottom:14, paddingRight:28 }}>
                     <div style={{ width:44, height:44, borderRadius:12, background:'linear-gradient(135deg,var(--accent),var(--teal))', display:'flex', alignItems:'center', justifyContent:'center', fontSize:20, flexShrink:0 }}>◎</div>
                     <div style={{ flex:1, minWidth:0 }}>
@@ -172,6 +189,7 @@ export default function TeamsPage() {
           team={selectedTeam}
           tasks={tasks}
           currentEmail={email}
+          currentUserId={userId}
           onRemoveMember={handleRemoveMember}
           onClose={() => { setSelectedTeam(null); refresh() }}
           toast={toast}
@@ -181,7 +199,7 @@ export default function TeamsPage() {
   )
 }
 
-function TeamDetailModal({ team, tasks, currentEmail, onRemoveMember, onClose, toast }) {
+function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMember, onClose, toast }) {
   const [tab, setTab]                   = useState('members')
   const [members, setMembers]           = useState([])
   const [projects, setProjects]         = useState([])
@@ -199,7 +217,7 @@ function TeamDetailModal({ team, tasks, currentEmail, onRemoveMember, onClose, t
   const progress  = teamTasks.length ? Math.round(teamTasks.filter(t=>t.status==='done').length/teamTasks.length*100) : 0
 
   const myMembership = members.find(m => sameEmail(m.email, currentEmail))
-  const isOwner = myMembership?.role === 'owner'
+  const isOwner = team.owner_id === currentUserId || myMembership?.role === 'owner'
 
   const loadMembers  = useCallback(async () => { setLoadingM(true); try { setMembers(await getTeamMembers(team.id) || []) } catch {} finally { setLoadingM(false) } }, [team.id])
   const loadProjects = useCallback(async () => { setLoadingP(true); try { setProjects(await getTeamProjects(team.id) || []) } catch {} finally { setLoadingP(false) } }, [team.id])
@@ -365,13 +383,17 @@ function TeamDetailModal({ team, tasks, currentEmail, onRemoveMember, onClose, t
       {/* Projects */}
       {tab==='projects' && (
         <div>
-          <form onSubmit={handleCreateProject} style={{ display:'flex', gap:8, marginBottom:14, flexWrap:'wrap' }}>
-            <input className="input" aria-label="Project name" placeholder="Project name" value={newProject.name} onChange={e=>setNewProject(f=>({...f,name:e.target.value}))} style={{ flex:1, minWidth:130 }} required/>
-            <input className="input" aria-label="Project description" placeholder="Description (optional)" value={newProject.description} onChange={e=>setNewProject(f=>({...f,description:e.target.value}))} style={{ flex:1, minWidth:130 }}/>
-            <button type="submit" className="btn-teal" disabled={creatingP} style={{ padding:'10px 16px', flexShrink:0 }}>
-              {creatingP?<Spinner size={14}/>:'+ Add'}
-            </button>
-          </form>
+          {isOwner ? (
+            <form onSubmit={handleCreateProject} style={{ display:'flex', gap:8, marginBottom:14, flexWrap:'wrap' }}>
+              <input className="input" aria-label="Project name" placeholder="Project name" value={newProject.name} onChange={e=>setNewProject(f=>({...f,name:e.target.value}))} style={{ flex:1, minWidth:130 }} required/>
+              <input className="input" aria-label="Project description" placeholder="Description (optional)" value={newProject.description} onChange={e=>setNewProject(f=>({...f,description:e.target.value}))} style={{ flex:1, minWidth:130 }}/>
+              <button type="submit" className="btn-teal" disabled={creatingP} style={{ padding:'10px 16px', flexShrink:0 }}>
+                {creatingP?<Spinner size={14}/>:'+ Add'}
+              </button>
+            </form>
+          ) : (
+            <div style={{ marginBottom:14, fontSize:13, color:'var(--text-2)' }}>Solo el propietario del equipo puede crear proyectos.</div>
+          )}
           {loadingP ? <div className="skeleton" style={{ height:54, borderRadius:10 }}/> : projects.length===0
             ? <div style={{ textAlign:'center', padding:24, color:'var(--text-2)', fontSize:14 }}>No projects yet.</div>
             : projects.map(p=>(
