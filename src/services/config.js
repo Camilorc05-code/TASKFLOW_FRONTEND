@@ -1,3 +1,5 @@
+import { storage } from './storage'
+
 // URL única del backend para toda la app.
 // En producción DEBE estar definida en Vercel como VITE_API_URL.
 // En desarrollo cae a http://127.0.0.1:8000.
@@ -30,12 +32,12 @@ export async function apiFetch(path, options = {}) {
   } catch (error) {
     if (error?.name === 'AbortError') throw error
     throw new Error(
-      'No se pudo conectar con el servidor. Verificá que el backend esté activo.'
+      'No se pudo conectar con el backend. Revisá VITE_API_URL: debe ser la URL final, sin redirecciones, y permitir CORS desde este origen.'
     )
   }
 
   const isAuthRequest = AUTH_PATHS.some(p => path.startsWith(p))
-  const hasToken = typeof localStorage !== 'undefined' && !!localStorage.getItem('taskflow_token')
+  const hasToken = !!storage.get('taskflow_token')
 
   if (response.status === 401 && hasToken && !isAuthRequest) {
     window.dispatchEvent(new CustomEvent('taskflow:unauthorized'))

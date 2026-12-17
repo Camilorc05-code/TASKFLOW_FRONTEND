@@ -1,6 +1,7 @@
 import { apiFetch } from './config'
+import { storage } from './storage'
 
-const getToken = () => localStorage.getItem('taskflow_token')
+const getToken = () => storage.get('taskflow_token')
 
 /** Convierte los errores de FastAPI (string, array 422 u objeto) en texto. */
 export function formatApiError(data, status) {
