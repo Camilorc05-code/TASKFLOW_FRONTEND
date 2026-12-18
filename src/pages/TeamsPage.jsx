@@ -74,7 +74,7 @@ export default function TeamsPage() {
       <div className="page-header" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:24 }}>
         <div>
           <h1 className="a-slidel" style={{ fontSize:22, fontWeight:800, fontFamily:"'Syne',sans-serif", marginBottom:3 }}>Teams</h1>
-          <p style={{ color:'var(--text-2)', fontSize:13 }}>{teams.length} team{teams.length!==1?'s':''}</p>
+          <p style={{ color:'var(--text-2)', fontSize:13 }}>{`${teams.length} team${teams.length!==1?'s':''}`}</p>
         </div>
         <button type="button" className="btn-primary" onClick={() => setShowCreate(true)} style={{ flexShrink:0 }}>+ Team</button>
       </div>
@@ -304,7 +304,7 @@ function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMem
               <div key={m.id} style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 12px', borderRadius:10, border:'1px solid var(--border)', marginBottom:8, background:'var(--bg-input)' }}>
                 <Avatar name={m.username} size={36}/>
                 <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontSize:13, fontWeight:600 }}>{m.username}{isSelf ? ' (you)' : ''}</div>
+                  <div style={{ fontSize:13, fontWeight:600 }}>{`${m.username}${isSelf ? ' (you)' : ''}`}</div>
                   <div style={{ fontSize:11, color:'var(--text-2)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{m.email}</div>
                 </div>
                 <span style={{ fontSize:11, padding:'2px 8px', borderRadius:6, fontWeight:600, flexShrink:0,
