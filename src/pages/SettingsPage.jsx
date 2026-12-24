@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import Spinner from '../components/ui/Spinner'
 import Avatar from '../components/ui/Avatar'
+import Icon from '../components/ui/Icon'
 
 export default function SettingsPage() {
   const { user } = useAuth()
@@ -13,8 +14,8 @@ export default function SettingsPage() {
   return (
     <div className="page-content" style={{ flex:1, overflowY:'auto', padding:'24px 28px' }}>
       <div style={{ marginBottom:22 }}>
-        <h1 className="a-slidel" style={{ fontSize:22, fontWeight:800, fontFamily:"'Syne',sans-serif", marginBottom:3 }}>Settings</h1>
-        <p style={{ color:'var(--text-2)', fontSize:13 }}>Manage your account</p>
+        <h1 className="a-slidel page-title">Settings</h1>
+        <p className="page-subtitle">Manage your account</p>
       </div>
 
       {/* En móvil: tabs horizontales. En desktop: side nav */}
@@ -22,16 +23,15 @@ export default function SettingsPage() {
 
         {/* Side nav / tabs */}
         <div className="settings-sidenav card a-fadein" role="tablist" aria-label="Settings sections" style={{ padding:8 }}>
-          {[['profile','👤 Profile'],['security','🔐 Security']].map(([id,label])=>(
+          {[['profile','user','Profile'],['security','lock','Security']].map(([id,icon,label])=>(
             <button key={id} type="button" role="tab" aria-selected={tab===id} onClick={()=>setTab(id)}
-              className={`nav-link ${tab===id?'active':''}`}
-              style={{ width:'100%', textAlign:'left', border:'none', fontFamily:"'Inter',sans-serif" }}>
-              {label}
+              className={`nav-link ${tab===id?'active':''}`}>
+              <Icon name={icon} size={16} /> {label}
             </button>
           ))}
         </div>
 
-        <div className="a-slider" style={{ animationDelay:'.08s' }}>
+        <div className="a-slider" style={{ animationDelay:'.06s' }}>
           {tab==='profile'  && <ProfilePanel toast={toast} />}
           {tab==='security' && <SecurityPanel toast={toast} />}
         </div>
@@ -82,20 +82,18 @@ function ProfilePanel({ toast }) {
 
   return (
     <form className="card" onSubmit={handleSave}>
-      <h2 style={{ fontSize:16, fontWeight:700, fontFamily:"'Syne',sans-serif", marginBottom:18 }}>
-        Profile
-      </h2>
+      <h2 style={{ fontSize:16,fontWeight:600,letterSpacing:'-.015em',marginBottom:18 }}>Profile</h2>
 
       <div style={{
         display:'flex', alignItems:'center', gap:14, padding:'14px 16px',
-        background:'var(--bg-input)', borderRadius:12, border:'1px solid var(--border)', marginBottom:18,
+        background:'var(--surface-input)', borderRadius:12, border:'1px solid var(--border)', marginBottom:20,
       }}>
-        <Avatar name={form.username || user} size={52} />
+        <Avatar name={form.username || user} size={48} />
         <div style={{ minWidth:0 }}>
-          <div style={{ fontSize:17, fontWeight:700, marginBottom:3, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+          <div style={{ fontSize:15,fontWeight:600,marginBottom:3,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap' }}>
             {form.username || 'Member'}
           </div>
-          <div style={{ fontSize:13, color:'var(--text-2)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+          <div style={{ fontSize:12,color:'var(--text-2)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap' }}>
             {form.email || 'Member · TaskFlow'}
           </div>
         </div>
@@ -112,16 +110,16 @@ function ProfilePanel({ toast }) {
           <input id="settings-email" className="input" type="email" autoComplete="email"
             value={form.email} onChange={(e) => set('email', e.target.value)} required />
           {emailChanged && (
-            <p style={{ fontSize:12, color:'var(--text-2)', marginTop:5 }}>
+            <p style={{ fontSize:12, color:'var(--text-2)', marginTop:6 }}>
               Changing your email updates your login. Your current session stays active.
             </p>
           )}
         </div>
       </div>
 
-      <div style={{ display:'flex', justifyContent:'flex-end', marginTop:14 }}>
+      <div style={{ display:'flex', justifyContent:'flex-end', marginTop:18 }}>
         <button type="submit" className="btn-primary" disabled={loading}>
-          {loading ? <Spinner size={16} color="#fff" /> : '💾 Save Changes'}
+          {loading ? <Spinner size={15} color="#fff" /> : <><Icon name="save" size={14} /> Save Changes</>}
         </button>
       </div>
     </form>
@@ -146,7 +144,7 @@ function SecurityPanel({ toast }) {
       const data = await changePassword({ current_password:form.current_password, new_password:form.new_password })
       // El backend rota el JWT al cambiar la clave; conservamos la sesión.
       if (data?.access_token) updateUser(user, email, data.access_token)
-      toast('Password changed! 🔐')
+      toast('Password changed!')
       setForm({ current_password:'', new_password:'', confirm:'' })
     } catch (e) { toast(e.message, 'error') }
     finally { setLoading(false) }
@@ -154,7 +152,7 @@ function SecurityPanel({ toast }) {
 
   return (
     <form className="card" onSubmit={handleSubmit}>
-      <h2 style={{ fontSize:16, fontWeight:700, fontFamily:"'Syne',sans-serif", marginBottom:6 }}>Change Password</h2>
+      <h2 style={{ fontSize:16,fontWeight:600,letterSpacing:'-.015em',marginBottom:6 }}>Change Password</h2>
       <p style={{ fontSize:13, color:'var(--text-2)', marginBottom:20, lineHeight:1.5 }}>At least 6 characters.</p>
       <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
         <div><label className="label" htmlFor="current-password">Current Password</label>
@@ -173,22 +171,26 @@ function SecurityPanel({ toast }) {
             onChange={e=>set('confirm',e.target.value)} required
             aria-invalid={!!mismatch}
             style={{ borderColor:mismatch?'var(--red)':match?'var(--green)':'' }}/>
-          {mismatch && <p role="alert" style={{ fontSize:12, color:'var(--red)', marginTop:5 }}>⚠ Do not match</p>}
-          {match    && <p style={{ fontSize:12, color:'var(--green)', marginTop:5 }}>✓ Match</p>}
+          {mismatch && <p role="alert" style={{ fontSize:12, color:'var(--red)', marginTop:6, display:'flex',alignItems:'center',gap:5 }}><Icon name="alert" size={12} /> Do not match</p>}
+          {match    && <p style={{ fontSize:12, color:'var(--green)', marginTop:6, display:'flex',alignItems:'center',gap:5 }}><Icon name="check" size={12} /> Match</p>}
         </div>
         {form.new_password && (
           <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
             {[['6+ chars', form.new_password.length>=6],['Uppercase',/[A-Z]/.test(form.new_password)],['Number',/\d/.test(form.new_password)]].map(([h,ok])=>(
-              <span key={h} style={{ fontSize:11, padding:'3px 8px', borderRadius:6, background:ok?'rgba(0,229,160,.12)':'var(--bg-input)', color:ok?'var(--green)':'var(--text-3)', border:`1px solid ${ok?'rgba(0,229,160,.25)':'var(--border)'}`, fontWeight:500 }}>
-                {ok?'✓':'○'} {h}
+              <span key={h} className="badge" style={{
+                background:ok?'var(--green-soft)':'var(--surface-input)',
+                color:ok?'var(--green)':'var(--text-3)',
+                border:`1px solid ${ok?'var(--green-border)':'var(--border)'}`,
+              }}>
+                {ok ? <Icon name="check" size={11} /> : '○'} {h}
               </span>
             ))}
           </div>
         )}
-        <div style={{ display:'flex', gap:10, justifyContent:'flex-end' }}>
+        <div className="form-actions">
           <button type="button" className="btn-ghost" onClick={()=>setForm({current_password:'',new_password:'',confirm:''})}>Clear</button>
           <button type="submit" className="btn-primary" disabled={loading}>
-            {loading?<Spinner size={16} color="#fff"/>:'🔐 Update Password'}
+            {loading?<Spinner size={15} color="#fff"/>:<><Icon name="lock" size={14} /> Update Password</>}
           </button>
         </div>
       </div>

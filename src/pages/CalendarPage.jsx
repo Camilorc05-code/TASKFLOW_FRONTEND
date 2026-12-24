@@ -3,18 +3,22 @@ import { getCalendarEvents } from '../services/backlogApi'
 import { useToast } from '../context/ToastContext'
 import { useMobile } from '../hooks/useMobile'
 import Spinner from '../components/ui/Spinner'
+import Icon from '../components/ui/Icon'
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
 const DAYS_DESKTOP = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
 const DAYS_MOBILE  = ['S','M','T','W','T','F','S']
 
 const EVENT_CFG = {
-  sprint:       { color:'#00e5b3', bg:'rgba(0,229,179,.13)',   icon:'🚀', label:'Sprint'   },
-  task:         { color:'#7c6dfa', bg:'rgba(124,109,250,.13)', icon:'✓',  label:'Task'     },
-  backlog_item: { color:'#ffb547', bg:'rgba(255,181,71,.13)',  icon:'📋', label:'Item'     },
+  sprint:       { color:'var(--green)',  bg:'var(--green-soft)',  border:'var(--green-border)',  icon:'play',  label:'Sprint' },
+  task:         { color:'var(--violet)', bg:'var(--violet-soft)', border:'rgba(156,134,245,.26)',icon:'check', label:'Task'   },
+  backlog_item: { color:'var(--amber)',  bg:'var(--amber-soft)',  border:'var(--amber-border)',  icon:'layers',label:'Item'   },
 }
-const PRI_DOT    = { high:'#ff5470', medium:'#ffb547', low:'#8891b0' }
-const STATUS_DOT = { done:'#00e5a0', in_progress:'#5b8fff', todo:'#8891b0', backlog:'#3d4460', active:'#00e5b3', planning:'#8891b0', completed:'#7c6dfa' }
+const PRI_DOT    = { high:'var(--red)', medium:'var(--amber)', low:'var(--text-2)' }
+const STATUS_DOT = {
+  done:'var(--green)', in_progress:'var(--accent)', todo:'var(--text-2)',
+  backlog:'var(--border-2)', active:'var(--green)', planning:'var(--text-2)', completed:'var(--violet)',
+}
 
 export default function CalendarPage() {
   const { toast }   = useToast()
@@ -48,7 +52,7 @@ export default function CalendarPage() {
       setEvents([])
       if (!e.message.includes('404')) toast(e.message, 'error')
     } finally { setLoading(false) }
-  }, [year, month])
+  }, [year, month, toast])
 
   useEffect(() => { load() }, [load])
 
@@ -104,85 +108,81 @@ export default function CalendarPage() {
   const dayEvents = selectedDay ? eventsOnDate(selectedDay) : []
 
   return (
-    <div style={{ flex:1, overflowY:'auto', padding: isMobile ? '16px 14px' : '28px 32px' }}>
+    <div className="page-content" style={{ flex:1, overflowY:'auto', padding: isMobile ? '16px 14px' : '28px 32px' }}>
 
       {/* ── Header ── */}
       <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:16, flexWrap:'wrap', gap:10 }}>
         <div>
-          <h1 className="a-slidel" style={{ fontSize: isMobile ? 20 : 24, fontWeight:800, fontFamily:"'Syne',sans-serif", marginBottom:3 }}>Calendar</h1>
-          <p style={{ color:'var(--text-2)', fontSize:13 }}>{events.length} events this month</p>
+          <h1 className="a-slidel page-title" style={isMobile ? { fontSize:20 } : undefined}>Calendar</h1>
+          <p className="page-subtitle">{`${events.length} events this month`}</p>
         </div>
-        <div style={{ display:'flex', gap:8, alignItems:'center', flexWrap:'wrap' }}>
-          {/* View toggle */}
-          <div style={{ display:'flex', background:'var(--bg-input)', borderRadius:8, padding:3, gap:3 }}>
-            {[['month', isMobile ? '⊞' : '⊞ Month'], ['list', isMobile ? '≡' : '≡ List']].map(([v,l]) => (
+        <div className="header-actions">
+          <div style={{ display:'flex', background:'var(--surface-input)', borderRadius:8, padding:3, gap:3, border:'1px solid var(--border)' }}>
+            {[['month', isMobile ? 'Month' : 'Month'], ['list', isMobile ? 'List' : 'List']].map(([v,l]) => (
               <button key={v} onClick={() => setView(v)}
                 className={`tab ${view===v?'active':''}`}
-                style={{ padding: isMobile ? '7px 12px' : '7px 16px', fontSize:13 }}>
-                {l}
+                style={{ padding:'6px 12px', fontSize:12.5, display:'inline-flex',alignItems:'center',gap:6 }}>
+                <Icon name={v==='month'?'grid':'list'} size={13} /> {l}
               </button>
             ))}
           </div>
-          <button className="btn-ghost" onClick={goToday} style={{ fontSize:13, padding:'8px 14px' }}>Today</button>
-          <button className="btn-ghost" onClick={load} style={{ fontSize:13, padding:'8px 10px' }} title="Refresh">↻</button>
+          <button className="btn-ghost" onClick={goToday} style={{ fontSize:12.5, padding:'8px 12px' }}>Today</button>
+          <button className="btn-ghost" onClick={load} style={{ padding:'8px 10px' }} title="Refresh" aria-label="Refresh">
+            <Icon name="refresh" size={15} />
+          </button>
         </div>
       </div>
 
       {/* ── Stats bar — scrollable en móvil ── */}
-      <div style={{ display:'flex', gap:10, marginBottom:18, overflowX:'auto', paddingBottom: isMobile ? 4 : 0, WebkitOverflowScrolling:'touch' }}>
+      <div className="stat-strip" style={{ marginBottom:18, flexWrap:'nowrap', overflowX:'auto', paddingBottom:2 }}>
         {[
           [events.length,  'Events',   'var(--accent)'],
-          [totalTasks,     'Tasks',    'var(--accent-2)'],
-          [totalSprints,   'Sprints',  'var(--teal)'],
+          [totalTasks,     'Tasks',    'var(--violet)'],
+          [totalSprints,   'Sprints',  'var(--green)'],
           [totalItems,     'Items',    'var(--amber)'],
           [doneCount,      'Done',     'var(--green)'],
         ].map(([v,l,c]) => (
-          <div key={l} style={{ flexShrink:0, padding:'10px 14px', background:'var(--bg-card)', border:'1px solid var(--border)', borderRadius:12, textAlign:'center', minWidth: isMobile ? 72 : 90 }}>
-            <div style={{ fontSize: isMobile ? 18 : 20, fontWeight:800, color:c, fontFamily:"'Syne',sans-serif" }}>{v}</div>
-            <div style={{ fontSize:11, color:'var(--text-2)', marginTop:2, fontWeight:500 }}>{l}</div>
+          <div key={l} className="stat-tile" style={{ flexShrink:0, minWidth: isMobile ? 76 : 96, padding: isMobile ? '10px 10px' : undefined }}>
+            <div className="stat-tile-value" style={{ fontSize: isMobile ? 18 : 22, color:c }}>{v}</div>
+            <div className="stat-tile-label">{l}</div>
           </div>
         ))}
       </div>
 
       {loading ? (
-        <div style={{ display:'flex', alignItems:'center', justifyContent:'center', padding:60, flexDirection:'column', gap:16 }}>
-          <Spinner size={40} /><p style={{ color:'var(--text-2)' }}>Loading calendar...</p>
+        <div className="center-loading" style={{ padding:60 }}>
+          <Spinner size={34} /><p>Loading calendar...</p>
         </div>
       ) : view === 'month' ? (
 
         /* ══════════════════════════════════════
            MONTH VIEW
         ══════════════════════════════════════ */
-        <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 250px', gap:18, alignItems:'start' }}>
+        <div className="cal-shell">
 
           {/* Calendar grid */}
-          <div style={{ background:'var(--bg-card)', border:'1px solid var(--border)', borderRadius:16, overflow:'hidden' }}>
-
+          <div className="cal-panel">
             {/* Nav */}
-            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding: isMobile ? '14px 16px' : '16px 20px', borderBottom:'1px solid var(--border)' }}>
-              <button onClick={prevMonth} aria-label="Previous month"
-                style={{ background:'var(--bg-input)', border:'1px solid var(--border)', borderRadius:8, color:'var(--text)', cursor:'pointer', fontSize:18, padding:'6px 12px', transition:'all .15s' }}
-                onMouseEnter={e=>e.currentTarget.style.borderColor='var(--accent)'}
-                onMouseLeave={e=>e.currentTarget.style.borderColor='var(--border)'}>‹</button>
+            <div className="cal-nav">
+              <button onClick={prevMonth} aria-label="Previous month" className="cal-nav-btn">
+                <Icon name="chevronL" size={16} />
+              </button>
               <div style={{ textAlign:'center' }}>
-                <div style={{ fontSize: isMobile ? 17 : 20, fontWeight:800, fontFamily:"'Syne',sans-serif" }}>{MONTHS[month-1]}</div>
-                <div style={{ fontSize:12, color:'var(--text-2)', marginTop:1 }}>{year}</div>
+                <div style={{ fontSize: isMobile ? 16 : 18, fontWeight:600, letterSpacing:'-.02em' }}>{MONTHS[month-1]}</div>
+                <div style={{ fontSize:11.5, color:'var(--text-2)', marginTop:1 }}>{year}</div>
               </div>
-              <button onClick={nextMonth} aria-label="Next month"
-                style={{ background:'var(--bg-input)', border:'1px solid var(--border)', borderRadius:8, color:'var(--text)', cursor:'pointer', fontSize:18, padding:'6px 12px', transition:'all .15s' }}
-                onMouseEnter={e=>e.currentTarget.style.borderColor='var(--accent)'}
-                onMouseLeave={e=>e.currentTarget.style.borderColor='var(--border)'}>›</button>
+              <button onClick={nextMonth} aria-label="Next month" className="cal-nav-btn">
+                <Icon name="chevronR" size={16} />
+              </button>
             </div>
 
             {/* Day headers */}
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)', borderBottom:'1px solid var(--border)' }}>
-              {(isMobile ? DAYS_MOBILE : DAYS_DESKTOP).map((d,i) => (
-                <div key={i} style={{ padding: isMobile ? '8px 0' : '10px 0', textAlign:'center', fontSize: isMobile ? 11 : 12, fontWeight:700, color:'var(--text-3)', textTransform:'uppercase', letterSpacing:'.04em' }}>{d}</div>
-              ))}
+            <div className="cal-weekdays">
+              {(isMobile ? DAYS_MOBILE : DAYS_DESKTOP).map((d,i) => <div key={i}>{d}</div>)}
             </div>
 
             {/* Cells */}
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)' }}>
+            <div className="cal-grid">
               {cells.map((cell, i) => {
                 const evts     = eventsOnDate(cell)
                 const isSelect = selectedDay?.day === cell.day && selectedDay?.currentMonth === cell.currentMonth
@@ -203,35 +203,17 @@ export default function CalendarPage() {
                         setSelectedDay(isSelect ? null : cell)
                       }
                     }}
-                    style={{
-                      minHeight: isMobile ? 52 : 82,
-                      padding:   isMobile ? '5px 3px' : '8px 5px',
-                      borderRight:  (i+1)%7!==0 ? '1px solid var(--border)' : 'none',
-                      borderBottom: i < cells.length-7 ? '1px solid var(--border)' : 'none',
-                      background:   isSelect ? 'rgba(124,109,250,.08)' : 'transparent',
-                      cursor:       cell.currentMonth ? 'pointer' : 'default',
-                      transition:   'background .15s',
-                      position:     'relative',
-                    }}
-                    onMouseEnter={e => { if (cell.currentMonth && !isSelect) e.currentTarget.style.background='var(--bg-hover)' }}
-                    onMouseLeave={e => { if (!isSelect) e.currentTarget.style.background = isSelect ? 'rgba(124,109,250,.08)' : 'transparent' }}>
+                    className={`cal-cell ${cell.currentMonth ? '' : 'muted'} ${isSelect ? 'selected' : ''}`}
+                    style={{ minHeight: isMobile ? 54 : 84, padding: isMobile ? '6px 3px' : '8px 6px' }}>
 
                     {/* Day number */}
-                    <div style={{
-                      width: isMobile ? 22 : 28, height: isMobile ? 22 : 28,
-                      borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center',
-                      fontSize: isMobile ? 11 : 13,
-                      fontWeight: isTd ? 700 : cell.currentMonth ? 500 : 400,
-                      color:      isTd ? '#fff' : cell.currentMonth ? 'var(--text)' : 'var(--text-3)',
-                      background: isTd ? 'var(--accent)' : 'transparent',
-                      boxShadow:  isTd ? '0 0 12px var(--accent-glow)' : 'none',
-                      margin:     isMobile ? '0 auto 3px' : '0 0 4px',
-                    }}>
+                    <div className={`cal-num ${isTd ? 'today' : ''} ${!cell.currentMonth ? 'muted' : ''}`}
+                      style={{ width: isMobile ? 22 : 26, height: isMobile ? 22 : 26, margin: isMobile ? '0 auto 4px' : '0 0 5px' }}>
                       {cell.day}
                     </div>
 
                     {/* Events */}
-                    <div style={{ display:'flex', flexDirection:'column', gap:2 }}>
+                    <div style={{ display:'flex', flexDirection:'column', gap:3 }}>
                       {isMobile ? (
                         /* En móvil: solo puntos de colores */
                         evts.length > 0 && (
@@ -245,7 +227,7 @@ export default function CalendarPage() {
                                   style={{ width:6, height:6, borderRadius:'50%', background:cfg.color, flexShrink:0, border:'none', padding:0, cursor:'pointer' }} />
                               )
                             })}
-                            {evts.length > 3 && <div style={{ width:6, height:6, borderRadius:'50%', background:'var(--text-3)' }} />}
+                            {evts.length > 3 && <span className="cal-dot" style={{ background:'var(--text-3)' }} />}
                           </div>
                         )
                       ) : (
@@ -257,16 +239,16 @@ export default function CalendarPage() {
                               onClick={e => { e.stopPropagation(); setSelectedEvent(ev) }}
                               title={ev.title}
                               aria-label={`${cfg.label}: ${ev.title}`}
-                              style={{ fontSize:10, padding:'2px 5px', borderRadius:4, background:cfg.bg, color:cfg.color, fontWeight:600, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', cursor:'pointer', lineHeight:1.4, border:'none', textAlign:'left', fontFamily:"'Inter',sans-serif" }}
-                              onMouseEnter={e=>e.currentTarget.style.opacity='.75'}
-                              onMouseLeave={e=>e.currentTarget.style.opacity='1'}>
-                              {cfg.icon} {ev.title}
+                              className="cal-chip"
+                              style={{ background:cfg.bg, color:cfg.color, borderColor:cfg.border }}>
+                              <Icon name={cfg.icon} size={10} />
+                              {ev.title}
                             </button>
                           )
                         })
                       )}
                       {!isMobile && evts.length > 2 && (
-                        <div style={{ fontSize:10, color:'var(--text-2)', paddingLeft:3 }}>+{evts.length-2} more</div>
+                        <div style={{ fontSize:10, color:'var(--text-2)', paddingLeft:3 }}>{`+${evts.length-2} more`}</div>
                       )}
                     </div>
                   </div>
@@ -281,29 +263,25 @@ export default function CalendarPage() {
               {/* Day detail */}
               {selectedDay ? (
                 <div className="card a-scale" style={{ padding:16 }}>
-                  <div style={{ fontSize:14, fontWeight:700, marginBottom:12, fontFamily:"'Syne',sans-serif" }}>
-                    {MONTHS[month-1]} {selectedDay.day}
-                  </div>
+                  <div style={{ fontSize:14, fontWeight:600, marginBottom:12 }}>{`${MONTHS[month-1]} ${selectedDay.day}`}</div>
                   {dayEvents.length === 0 ? (
                     <div style={{ color:'var(--text-3)', fontSize:13, textAlign:'center', padding:'14px 0' }}>No events</div>
                   ) : dayEvents.map((ev,i) => {
                     const cfg  = EVENT_CFG[ev.type] || EVENT_CFG.task
-                    const sdot = STATUS_DOT[ev.status] || '#8891b0'
+                    const sdot = STATUS_DOT[ev.status] || 'var(--text-2)'
                     return (
                       <div key={i} role="button" tabIndex={0} onClick={() => setSelectedEvent(ev)}
                         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedEvent(ev) } }}
                         aria-label={`${cfg.label}: ${ev.title}`}
-                        style={{ padding:'9px 10px', borderRadius:9, background:cfg.bg, border:`1px solid ${cfg.color}28`, marginBottom:6, cursor:'pointer' }}
-                        onMouseEnter={e=>e.currentTarget.style.opacity='.8'}
-                        onMouseLeave={e=>e.currentTarget.style.opacity='1'}>
-                        <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:3 }}>
-                          <span style={{ fontSize:13 }}>{cfg.icon}</span>
+                        style={{ padding:'9px 10px', borderRadius:9, background:cfg.bg, border:`1px solid ${cfg.border}`, marginBottom:6, cursor:'pointer' }}>
+                        <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:4 }}>
+                          <Icon name={cfg.icon} size={13} style={{ color:cfg.color }} />
                           <span style={{ fontSize:12, fontWeight:600, color:cfg.color, flex:1, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{ev.title}</span>
                         </div>
-                        <div style={{ display:'flex', gap:6, alignItems:'center' }}>
-                          <div style={{ width:6, height:6, borderRadius:'50%', background:sdot }} />
+                        <div style={{ display:'flex', gap:7, alignItems:'center' }}>
+                          <span className="badge-dot" style={{ background:sdot }} />
                           <span style={{ fontSize:11, color:'var(--text-2)' }}>{ev.status}</span>
-                          {ev.priority && <span style={{ fontSize:11, color:PRI_DOT[ev.priority] }}>● {ev.priority}</span>}
+                          {ev.priority && <span style={{ fontSize:11, color:PRI_DOT[ev.priority], fontWeight:500, display:'inline-flex',alignItems:'center',gap:4 }}><span className="badge-dot" style={{ background:PRI_DOT[ev.priority] }} />{ev.priority}</span>}
                         </div>
                       </div>
                     )
@@ -311,12 +289,11 @@ export default function CalendarPage() {
                 </div>
               ) : (
                 <div className="card" style={{ padding:16 }}>
-                  <div style={{ fontSize:12, fontWeight:700, color:'var(--text-2)', textTransform:'uppercase', letterSpacing:'.06em', marginBottom:12 }}>Legend</div>
+                  <div className="section-label" style={{ marginBottom:12 }}>Legend</div>
                   {Object.entries(EVENT_CFG).map(([type, cfg]) => (
-                    <div key={type} style={{ display:'flex', alignItems:'center', gap:8, marginBottom:8 }}>
-                      <span style={{ fontSize:15 }}>{cfg.icon}</span>
-                      <div style={{ width:9, height:9, borderRadius:3, background:cfg.color }} />
-                      <span style={{ fontSize:13, color:'var(--text-2)' }}>{cfg.label}</span>
+                    <div key={type} style={{ display:'flex', alignItems:'center', gap:9, marginBottom:9 }}>
+                      <Icon name={cfg.icon} size={14} style={{ color:cfg.color }} />
+                      <span style={{ fontSize:12.5, color:'var(--text-2)' }}>{cfg.label}</span>
                     </div>
                   ))}
                 </div>
@@ -324,7 +301,7 @@ export default function CalendarPage() {
 
               {/* Upcoming */}
               <div className="card" style={{ padding:16 }}>
-                <div style={{ fontSize:12, fontWeight:700, color:'var(--text-2)', textTransform:'uppercase', letterSpacing:'.06em', marginBottom:12 }}>Upcoming</div>
+                <div className="section-label" style={{ marginBottom:12 }}>Upcoming</div>
                 {events
                   .filter(e => { const d=e.date||e.end||''; const t=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`; return d>=t })
                   .sort((a,b)=>(a.date||a.end||'').localeCompare(b.date||b.end||''))
@@ -336,12 +313,10 @@ export default function CalendarPage() {
                       <div key={i} role="button" tabIndex={0} onClick={() => setSelectedEvent(ev)}
                         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedEvent(ev) } }}
                         aria-label={`${cfg.label}: ${ev.title}`}
-                        style={{ display:'flex', gap:8, alignItems:'flex-start', padding:'7px 0', borderBottom:i<4?'1px solid var(--border)':'none', cursor:'pointer' }}
-                        onMouseEnter={e=>e.currentTarget.style.opacity='.75'}
-                        onMouseLeave={e=>e.currentTarget.style.opacity='1'}>
-                        <div style={{ fontSize:15, flexShrink:0 }}>{cfg.icon}</div>
+                        style={{ display:'flex', gap:9, alignItems:'flex-start', padding:'8px 0', borderBottom:i<4?'1px solid var(--border-subtle)':'none', cursor:'pointer' }}>
+                        <Icon name={cfg.icon} size={14} style={{ color:cfg.color, marginTop:2 }} />
                         <div style={{ flex:1, minWidth:0 }}>
-                          <div style={{ fontSize:12, fontWeight:500, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{ev.title}</div>
+                          <div style={{ fontSize:12.5, fontWeight:500, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{ev.title}</div>
                           <div style={{ fontSize:11, color:'var(--text-2)' }}>{d ? new Date(d+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}) : ''}</div>
                         </div>
                       </div>
@@ -358,58 +333,57 @@ export default function CalendarPage() {
         /* ══════════════════════════════════════
            LIST VIEW (default en móvil)
         ══════════════════════════════════════ */
-        <div style={{ background:'var(--bg-card)', border:'1px solid var(--border)', borderRadius:16, overflow:'hidden' }}>
+        <div className="list-panel">
           {/* Nav */}
-          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding: isMobile ? '12px 16px' : '14px 20px', borderBottom:'1px solid var(--border)' }}>
-            <button onClick={prevMonth} aria-label="Previous month" className="btn-ghost" style={{ fontSize:13, padding:'7px 12px' }}>‹</button>
-            <span style={{ fontSize: isMobile ? 15 : 17, fontWeight:700, fontFamily:"'Syne',sans-serif" }}>{MONTHS[month-1]} {year}</span>
-            <button onClick={nextMonth} aria-label="Next month" className="btn-ghost" style={{ fontSize:13, padding:'7px 12px' }}>›</button>
+          <div className="cal-nav">
+            <button onClick={prevMonth} aria-label="Previous month" className="cal-nav-btn">
+              <Icon name="chevronL" size={15} />
+            </button>
+            <span style={{ fontSize: isMobile ? 15 : 17, fontWeight:600 }}>{`${MONTHS[month-1]} ${year}`}</span>
+            <button onClick={nextMonth} aria-label="Next month" className="cal-nav-btn">
+              <Icon name="chevronR" size={15} />
+            </button>
           </div>
 
           {sortedDates.length === 0 ? (
-            <div style={{ textAlign:'center', padding:'50px 20px', color:'var(--text-3)' }}>
-              <div style={{ fontSize:44, marginBottom:14 }}>📅</div>
-              <p style={{ fontSize:14 }}>No events this month.</p>
+            <div className="empty-state">
+              <div className="empty-icon"><Icon name="calendar" size={24} /></div>
+              <p className="empty-title">No events this month</p>
             </div>
           ) : sortedDates.map(date => (
             <div key={date}>
               {/* Date label */}
-              <div style={{ padding: isMobile ? '8px 14px 5px' : '9px 20px 5px', fontSize:11, fontWeight:700, color:'var(--text-3)', textTransform:'uppercase', letterSpacing:'.06em', background:'var(--bg-2)', borderBottom:'1px solid var(--border)' }}>
+              <div style={{ padding: isMobile ? '8px 14px 5px' : '9px 18px 5px', fontSize:11, fontWeight:600, color:'var(--text-3)', textTransform:'uppercase', letterSpacing:'.06em', background:'var(--surface-input)', borderBottom:'1px solid var(--border-subtle)' }}>
                 {new Date(date+'T00:00:00').toLocaleDateString('en-US',{ weekday:'long', month:'long', day:'numeric' })}
               </div>
 
               {eventsByDate[date].map((ev, i) => {
                 const cfg  = EVENT_CFG[ev.type] || EVENT_CFG.task
-                const sdot = STATUS_DOT[ev.status] || '#8891b0'
+                const sdot = STATUS_DOT[ev.status] || 'var(--text-2)'
                 return (
                   <div key={i} role="button" tabIndex={0} onClick={() => setSelectedEvent(ev)}
                     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedEvent(ev) } }}
                     aria-label={`${cfg.label}: ${ev.title}`}
-                    style={{ display:'flex', alignItems:'center', gap: isMobile ? 12 : 14, padding: isMobile ? '11px 14px' : '12px 20px', borderBottom:'1px solid var(--border)', cursor:'pointer', transition:'background .15s' }}
-                    onMouseEnter={e=>e.currentTarget.style.background='var(--bg-hover)'}
-                    onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
-                    <span style={{ fontSize: isMobile ? 18 : 20, flexShrink:0 }}>{cfg.icon}</span>
+                    style={{ display:'flex', alignItems:'center', gap: isMobile ? 11 : 14, padding: isMobile ? '11px 14px' : '12px 18px', borderBottom:'1px solid var(--border-subtle)', cursor:'pointer', transition:'background .14s' }}>
+                    <Icon name={cfg.icon} size={16} style={{ color:cfg.color, flexShrink:0 }} />
                     <div style={{ flex:1, minWidth:0 }}>
-                      <div style={{ fontSize: isMobile ? 14 : 14, fontWeight:500, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{ev.title}</div>
-                      {ev.sprint_name && <div style={{ fontSize:11, color:'var(--text-2)' }}>Sprint: {ev.sprint_name}</div>}
+                      <div style={{ fontSize:13.5, fontWeight:500, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{ev.title}</div>
+                      {ev.sprint_name && <div style={{ fontSize:11, color:'var(--text-2)' }}>{`Sprint: ${ev.sprint_name}`}</div>}
                     </div>
                     <div style={{ display:'flex', gap:6, alignItems:'center', flexShrink:0 }}>
                       {ev.priority && !isMobile && (
-                        <span style={{ fontSize:11, color:PRI_DOT[ev.priority]||'var(--text-2)', background:`${PRI_DOT[ev.priority]||'#8891b0'}14`, padding:'2px 7px', borderRadius:5, fontWeight:600 }}>
+                        <span style={{ fontSize:11, color:PRI_DOT[ev.priority]||'var(--text-2)', background:'var(--surface-input)', padding:'2px 7px', borderRadius:5, fontWeight:600, border:'1px solid var(--border)' }}>
                           {ev.priority}
                         </span>
                       )}
                       {ev.story_points && !isMobile && (
-                        <span style={{ fontSize:11, color:'var(--text-2)', background:'var(--bg-input)', padding:'2px 7px', borderRadius:5 }}>
-                          ⚡{ev.story_points}
+                        <span className="pts-pill" style={{ display:'inline-flex',alignItems:'center',gap:3 }}>
+                          <Icon name="bolt" size={10} /> {ev.story_points}
                         </span>
                       )}
-                      <div style={{ display:'flex', alignItems:'center', gap:4 }}>
-                        <div style={{ width:7, height:7, borderRadius:'50%', background:sdot }} />
-                        {!isMobile && <span style={{ fontSize:12, color:'var(--text-2)' }}>{ev.status}</span>}
-                      </div>
-                      <span style={{ fontSize:11, padding:'2px 8px', borderRadius:6, background:cfg.bg, color:cfg.color, fontWeight:600 }}>
-                        {isMobile ? cfg.icon : cfg.label}
+                      <span className="badge-dot" style={{ background:sdot }} />
+                      <span className="badge" style={{ background:cfg.bg, color:cfg.color, border:`1px solid ${cfg.border}` }}>
+                        {isMobile ? <Icon name={cfg.icon} size={11} /> : cfg.label}
                       </span>
                     </div>
                   </div>
@@ -422,30 +396,28 @@ export default function CalendarPage() {
 
       {/* ── Day panel MÓVIL (debajo del grid) ── */}
       {isMobile && view === 'month' && selectedDay && dayEvents.length > 0 && (
-        <div className="a-fadeup" style={{ marginTop:14, background:'var(--bg-card)', border:'1px solid var(--border)', borderRadius:16, overflow:'hidden' }}>
-          <div style={{ padding:'12px 16px', borderBottom:'1px solid var(--border)', fontSize:14, fontWeight:700, fontFamily:"'Syne',sans-serif" }}>
-            {MONTHS[month-1]} {selectedDay.day}
+        <div className="a-fadeup list-panel" style={{ marginTop:14 }}>
+          <div style={{ padding:'12px 16px', borderBottom:'1px solid var(--border)', fontSize:14, fontWeight:600 }}>
+            {`${MONTHS[month-1]} ${selectedDay.day}`}
           </div>
           {dayEvents.map((ev, i) => {
             const cfg  = EVENT_CFG[ev.type] || EVENT_CFG.task
-            const sdot = STATUS_DOT[ev.status] || '#8891b0'
+            const sdot = STATUS_DOT[ev.status] || 'var(--text-2)'
             return (
               <div key={i} role="button" tabIndex={0} onClick={() => setSelectedEvent(ev)}
                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedEvent(ev) } }}
                 aria-label={`${cfg.label}: ${ev.title}`}
-                style={{ display:'flex', alignItems:'center', gap:12, padding:'11px 16px', borderBottom: i < dayEvents.length-1 ? '1px solid var(--border)' : 'none', cursor:'pointer', transition:'background .15s' }}
-                onMouseEnter={e=>e.currentTarget.style.background='var(--bg-hover)'}
-                onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
-                <span style={{ fontSize:18, flexShrink:0 }}>{cfg.icon}</span>
+                style={{ display:'flex', alignItems:'center', gap:11, padding:'11px 16px', borderBottom: i < dayEvents.length-1 ? '1px solid var(--border-subtle)' : 'none', cursor:'pointer' }}>
+                <Icon name={cfg.icon} size={16} style={{ color:cfg.color, flexShrink:0 }} />
                 <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontSize:14, fontWeight:500, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{ev.title}</div>
+                  <div style={{ fontSize:13.5, fontWeight:500, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{ev.title}</div>
                   <div style={{ display:'flex', gap:6, alignItems:'center', marginTop:3 }}>
-                    <div style={{ width:6, height:6, borderRadius:'50%', background:sdot }} />
+                    <span className="badge-dot" style={{ background:sdot }} />
                     <span style={{ fontSize:11, color:'var(--text-2)' }}>{ev.status}</span>
-                    {ev.priority && <span style={{ fontSize:11, color:PRI_DOT[ev.priority] }}>● {ev.priority}</span>}
+                    {ev.priority && <span style={{ fontSize:11, color:PRI_DOT[ev.priority], display:'inline-flex',alignItems:'center',gap:4 }}><span className="badge-dot" style={{ background:PRI_DOT[ev.priority] }} />{ev.priority}</span>}
                   </div>
                 </div>
-                <span style={{ fontSize:11, padding:'2px 8px', borderRadius:6, background:cfg.bg, color:cfg.color, fontWeight:600, flexShrink:0 }}>{cfg.label}</span>
+                <span className="badge" style={{ background:cfg.bg, color:cfg.color, border:`1px solid ${cfg.border}`, flexShrink:0 }}>{cfg.label}</span>
               </div>
             )
           })}
@@ -455,15 +427,14 @@ export default function CalendarPage() {
       {/* ── Event detail modal ── */}
       {selectedEvent && (
         <div onClick={() => setSelectedEvent(null)}
-          style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.75)', backdropFilter:'blur(10px)', display:'flex', alignItems: isMobile ? 'flex-end' : 'center', justifyContent:'center', zIndex:1000, padding: isMobile ? 0 : 20, animation:'fadeIn .2s ease' }}>
+          style={{ position:'fixed', inset:0, background:'rgba(4,7,12,.72)', backdropFilter:'blur(6px)', display:'flex', alignItems: isMobile ? 'flex-end' : 'center', justifyContent:'center', zIndex:1000, padding: isMobile ? 0 : 20, animation:'fadeIn .18s ease' }}>
           <div onClick={e=>e.stopPropagation()} role="dialog" aria-modal="true" aria-label={selectedEvent.title} style={{
-            background:'var(--bg-card)', border:'1px solid var(--border-2)',
-            borderRadius: isMobile ? '20px 20px 0 0' : 20,
+            background:'var(--surface)', border:'1px solid var(--border-2)',
+            borderRadius: isMobile ? '16px 16px 0 0' : 16,
             width:'100%', maxWidth: isMobile ? '100%' : 440,
             maxHeight:'90vh', overflowY:'auto',
-            animation: isMobile ? 'slideUp .35s cubic-bezier(.22,.68,0,1.2)' : 'modalIn .3s cubic-bezier(.22,.68,0,1.2)',
-            boxShadow:'0 40px 100px rgba(0,0,0,.6)',
-            position:'relative',
+            animation: isMobile ? 'slideUp .22s ease' : 'modalIn .2s ease',
+            boxShadow:'var(--shadow-lg)',
           }}>
             {/* Handle bar móvil */}
             {isMobile && <div style={{ width:40, height:4, borderRadius:100, background:'var(--border-2)', margin:'12px auto 0' }} />}
@@ -471,78 +442,88 @@ export default function CalendarPage() {
             {(() => {
               const ev  = selectedEvent
               const cfg = EVENT_CFG[ev.type] || EVENT_CFG.task
-              const sdot = STATUS_DOT[ev.status] || '#8891b0'
+              const sdot = STATUS_DOT[ev.status] || 'var(--text-2)'
               return (
                 <>
                   {/* Header */}
-                  <div style={{ padding: isMobile ? '16px 20px 14px' : '22px 24px 16px', borderBottom:'1px solid var(--border)', display:'flex', alignItems:'flex-start', gap:12 }}>
-                    <div style={{ width:42, height:42, borderRadius:11, background:cfg.bg, display:'flex', alignItems:'center', justifyContent:'center', fontSize:20, flexShrink:0, border:`1px solid ${cfg.color}28` }}>
-                      {cfg.icon}
+                  <div style={{ padding: isMobile ? '16px 20px 14px' : '20px 22px 16px', borderBottom:'1px solid var(--border)', display:'flex', alignItems:'flex-start', gap:12 }}>
+                    <div style={{ width:40, height:40, borderRadius:10, background:cfg.bg, border:`1px solid ${cfg.border}`, display:'flex', alignItems:'center', justifyContent:'center', color:cfg.color, flexShrink:0 }}>
+                      <Icon name={cfg.icon} size={18} />
                     </div>
                     <div style={{ flex:1, minWidth:0 }}>
-                      <div style={{ fontSize:11, fontWeight:700, color:cfg.color, textTransform:'uppercase', letterSpacing:'.06em', marginBottom:3 }}>{cfg.label}</div>
-                      <h3 style={{ fontSize: isMobile ? 16 : 17, fontWeight:700, lineHeight:1.3 }}>{ev.title}</h3>
+                      <div style={{ fontSize:11, fontWeight:600, color:cfg.color, textTransform:'uppercase', letterSpacing:'.06em', marginBottom:3 }}>{cfg.label}</div>
+                      <h3 style={{ fontSize:16, fontWeight:600, lineHeight:1.35 }}>{ev.title}</h3>
                     </div>
-                    <button onClick={() => setSelectedEvent(null)} style={{ background:'none', border:'none', color:'var(--text-2)', fontSize:20, cursor:'pointer', padding:4, lineHeight:1, flexShrink:0 }}>✕</button>
+                    <button onClick={() => setSelectedEvent(null)} aria-label="Close" className="icon-btn" style={{ color:'var(--text-2)' }}>
+                      <Icon name="close" size={17} />
+                    </button>
                   </div>
 
                   {/* Body */}
-                  <div style={{ padding: isMobile ? '16px 20px 24px' : '18px 24px 24px', display:'flex', flexDirection:'column', gap:12 }}>
-                    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
+                  <div style={{ padding: isMobile ? '16px 20px 24px' : '18px 22px 22px', display:'flex', flexDirection:'column', gap:12 }}>
+                    <div className="detail-grid">
                       {/* Status */}
-                      <div style={{ padding:'10px 12px', background:'var(--bg-input)', borderRadius:10, border:'1px solid var(--border)' }}>
-                        <div style={{ fontSize:10, color:'var(--text-3)', fontWeight:700, textTransform:'uppercase', letterSpacing:'.05em', marginBottom:5 }}>Status</div>
+                      <div className="detail-tile">
+                        <div className="detail-label">Status</div>
                         <div style={{ display:'flex', alignItems:'center', gap:6 }}>
-                          <div style={{ width:8, height:8, borderRadius:'50%', background:sdot }} />
-                          <span style={{ fontSize:13, fontWeight:600, color:sdot }}>{ev.status}</span>
+                          <span className="badge-dot" style={{ background:sdot }} />
+                          <span style={{ fontSize:12.5, fontWeight:600, color:sdot }}>{ev.status}</span>
                         </div>
                       </div>
                       {/* Priority */}
                       {ev.priority && (
-                        <div style={{ padding:'10px 12px', background:'var(--bg-input)', borderRadius:10, border:'1px solid var(--border)' }}>
-                          <div style={{ fontSize:10, color:'var(--text-3)', fontWeight:700, textTransform:'uppercase', letterSpacing:'.05em', marginBottom:5 }}>Priority</div>
-                          <span style={{ fontSize:13, fontWeight:600, color:PRI_DOT[ev.priority] }}>
-                            {ev.priority==='high'?'▲':ev.priority==='medium'?'◆':'▼'} {ev.priority}
+                        <div className="detail-tile">
+                          <div className="detail-label">Priority</div>
+                          <span style={{ fontSize:12.5, fontWeight:600, color:PRI_DOT[ev.priority], display:'inline-flex',alignItems:'center',gap:5 }}>
+                            <Icon name={ev.priority==='high'?'arrowUp':ev.priority==='medium'?'minus':'arrowDown'} size={12} /> {ev.priority}
                           </span>
                         </div>
                       )}
                       {/* Date */}
                       {(ev.date||ev.start) && (
-                        <div style={{ padding:'10px 12px', background:'var(--bg-input)', borderRadius:10, border:'1px solid var(--border)' }}>
-                          <div style={{ fontSize:10, color:'var(--text-3)', fontWeight:700, textTransform:'uppercase', letterSpacing:'.05em', marginBottom:5 }}>{ev.start?'Start':'Date'}</div>
-                          <span style={{ fontSize:12, fontWeight:500 }}>{new Date((ev.date||ev.start)+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</span>
+                        <div className="detail-tile">
+                          <div className="detail-label">{ev.start?'Start':'Date'}</div>
+                          <span style={{ fontSize:12.5, fontWeight:500, display:'inline-flex',alignItems:'center',gap:5 }}>
+                            <Icon name="calendar" size={12} /> {new Date((ev.date||ev.start)+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
+                          </span>
                         </div>
                       )}
                       {/* End */}
                       {ev.end && (
-                        <div style={{ padding:'10px 12px', background:'var(--bg-input)', borderRadius:10, border:'1px solid var(--border)' }}>
-                          <div style={{ fontSize:10, color:'var(--text-3)', fontWeight:700, textTransform:'uppercase', letterSpacing:'.05em', marginBottom:5 }}>End</div>
-                          <span style={{ fontSize:12, fontWeight:500 }}>{new Date(ev.end+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</span>
+                        <div className="detail-tile">
+                          <div className="detail-label">End</div>
+                          <span style={{ fontSize:12.5, fontWeight:500, display:'inline-flex',alignItems:'center',gap:5 }}>
+                            <Icon name="flag" size={12} /> {new Date(ev.end+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
+                          </span>
                         </div>
                       )}
                       {/* Story points */}
                       {ev.story_points && (
-                        <div style={{ padding:'10px 12px', background:'var(--bg-input)', borderRadius:10, border:'1px solid var(--border)' }}>
-                          <div style={{ fontSize:10, color:'var(--text-3)', fontWeight:700, textTransform:'uppercase', letterSpacing:'.05em', marginBottom:5 }}>Story Points</div>
-                          <span style={{ fontSize:18, fontWeight:800, color:'var(--amber)', fontFamily:"'Syne',sans-serif" }}>⚡ {ev.story_points}</span>
+                        <div className="detail-tile">
+                          <div className="detail-label">Story Points</div>
+                          <span style={{ fontSize:16, fontWeight:600, color:'var(--amber)', display:'inline-flex',alignItems:'center',gap:5 }}>
+                            <Icon name="bolt" size={14} /> {ev.story_points}
+                          </span>
                         </div>
                       )}
                       {/* Sprint */}
                       {ev.sprint_name && (
-                        <div style={{ padding:'10px 12px', background:'var(--bg-input)', borderRadius:10, border:'1px solid var(--border)' }}>
-                          <div style={{ fontSize:10, color:'var(--text-3)', fontWeight:700, textTransform:'uppercase', letterSpacing:'.05em', marginBottom:5 }}>Sprint</div>
-                          <span style={{ fontSize:12, fontWeight:600, color:'var(--teal)' }}>🚀 {ev.sprint_name}</span>
+                        <div className="detail-tile">
+                          <div className="detail-label">Sprint</div>
+                          <span style={{ fontSize:12.5, fontWeight:600, color:'var(--green)', display:'inline-flex',alignItems:'center',gap:5 }}>
+                            <Icon name="play" size={12} /> {ev.sprint_name}
+                          </span>
                         </div>
                       )}
                     </div>
                     {/* Goal */}
                     {ev.goal && (
-                      <div style={{ padding:'12px 14px', background:'rgba(124,109,250,.07)', borderRadius:10, border:'1px solid rgba(124,109,250,.18)' }}>
-                        <div style={{ fontSize:10, color:'var(--text-3)', fontWeight:700, textTransform:'uppercase', letterSpacing:'.05em', marginBottom:5 }}>Sprint Goal</div>
-                        <p style={{ fontSize:13, color:'var(--text-2)', lineHeight:1.6, margin:0 }}>{ev.goal}</p>
+                      <div className="info-box">
+                        <div className="detail-label" style={{ marginBottom:6 }}>Sprint Goal</div>
+                        <p style={{ fontSize:12.5, color:'var(--text-2)', lineHeight:1.6 }}>{ev.goal}</p>
                       </div>
                     )}
-                    <button onClick={() => setSelectedEvent(null)} className="btn-ghost" style={{ width:'100%', justifyContent:'center', marginTop:4 }}>
+                    <button onClick={() => setSelectedEvent(null)} className="btn-ghost" style={{ width:'100%', justifyContent:'center' }}>
                       Close
                     </button>
                   </div>
@@ -555,4 +536,3 @@ export default function CalendarPage() {
     </div>
   )
 }
-

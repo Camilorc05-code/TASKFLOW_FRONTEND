@@ -9,6 +9,7 @@ import { sameEmail } from '../utils/helpers'
 import Modal   from '../components/ui/Modal'
 import Spinner from '../components/ui/Spinner'
 import Avatar  from '../components/ui/Avatar'
+import Icon    from '../components/ui/Icon'
 import {
   createTeam, deleteTeam,
   getTeamMembers, removeMember,
@@ -35,7 +36,7 @@ export default function TeamsPage() {
     setCreating(true)
     try {
       await createTeam({ name: newTeam.name.trim(), description: newTeam.description })
-      toast('Team created! 🎉')
+      toast('Team created!')
       setShowCreate(false); setNewTeam({ name:'', description:'' }); refresh()
     } catch (e) { toast(e.message, 'error') }
     finally { setCreating(false) }
@@ -73,10 +74,12 @@ export default function TeamsPage() {
     <div className="page-content" style={{ flex:1, overflowY:'auto', padding:'24px 28px' }}>
       <div className="page-header" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:24 }}>
         <div>
-          <h1 className="a-slidel" style={{ fontSize:22, fontWeight:800, fontFamily:"'Syne',sans-serif", marginBottom:3 }}>Teams</h1>
-          <p style={{ color:'var(--text-2)', fontSize:13 }}>{`${teams.length} team${teams.length!==1?'s':''}`}</p>
+          <h1 className="a-slidel page-title">Teams</h1>
+          <p className="page-subtitle">{`${teams.length} team${teams.length!==1?'s':''}`}</p>
         </div>
-        <button type="button" className="btn-primary" onClick={() => setShowCreate(true)} style={{ flexShrink:0 }}>+ Team</button>
+        <button type="button" className="btn-primary" onClick={() => setShowCreate(true)} style={{ flexShrink:0 }}>
+          <Icon name="plus" size={15} /> New Team
+        </button>
       </div>
 
       {loading ? (
@@ -85,15 +88,17 @@ export default function TeamsPage() {
         </div>
       ) : error ? (
         <div style={{ textAlign:'center', padding:'60px 20px', color:'var(--text-2)' }}>
-          <p style={{ marginBottom:16, fontSize:14 }}>No se pudieron cargar los equipos: {error}</p>
+          <p style={{ marginBottom:16, fontSize:14 }}>Could not load teams: {error}</p>
           <button type="button" className="btn-primary" onClick={refresh}>Retry</button>
         </div>
       ) : teams.length === 0 ? (
-        <div style={{ textAlign:'center', padding:'60px 20px', color:'var(--text-2)' }}>
-          <div style={{ fontSize:56, marginBottom:16 }}>◎</div>
-          <h3 style={{ fontSize:18, fontWeight:600, marginBottom:8, color:'var(--text)' }}>No teams yet</h3>
-          <p style={{ marginBottom:24, fontSize:14 }}>Create a team and invite collaborators.</p>
-          <button className="btn-primary" onClick={() => setShowCreate(true)}>Create First Team</button>
+        <div className="empty-state">
+          <div className="empty-icon"><Icon name="users" size={26} /></div>
+          <h3 className="empty-title">No teams yet</h3>
+          <p className="empty-desc">Create a team and invite collaborators.</p>
+          <button className="btn-primary" onClick={() => setShowCreate(true)}>
+            <Icon name="plus" size={14} /> Create First Team
+          </button>
         </div>
       ) : (
         <div className="team-grid" style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(280px,1fr))', gap:16 }}>
@@ -103,14 +108,15 @@ export default function TeamsPage() {
             const progress = tt.length ? Math.round(done/tt.length*100) : 0
             return (
               <div key={team.id} className="card a-fadeup"
-                style={{ animationDelay:`${.07*i}s`, cursor:'pointer', transition:'border-color .2s,box-shadow .2s,transform .22s', position:'relative' }}
-                onMouseEnter={e=>{e.currentTarget.style.borderColor='var(--accent)';e.currentTarget.style.boxShadow='0 0 40px var(--accent-glow)';e.currentTarget.style.transform='translateY(-3px)'}}
-                onMouseLeave={e=>{e.currentTarget.style.borderColor='var(--border)';e.currentTarget.style.boxShadow='none';e.currentTarget.style.transform=''}}>
+                style={{ animationDelay:`${.04*i}s`, position:'relative' }}>
                 {team.owner_id === userId && (
                 <button type="button" onClick={e=>{e.stopPropagation();setDeleteConfirm(team)}} title="Delete team" aria-label={`Delete team ${team.name}`}
-                  style={{ position:'absolute', top:14, right:14, background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:17, padding:'3px 6px', borderRadius:6, transition:'all .15s', zIndex:1 }}
-                  onMouseEnter={e=>{e.currentTarget.style.color='var(--red)';e.currentTarget.style.background='var(--red-glow)'}}
-                  onMouseLeave={e=>{e.currentTarget.style.color='var(--text-3)';e.currentTarget.style.background='none'}}>🗑</button>
+                  className="icon-btn"
+                  style={{ position:'absolute', top:12, right:12, zIndex:1 }}
+                  onMouseEnter={e=>{e.currentTarget.style.color='var(--red)';e.currentTarget.style.background='var(--red-soft)'}}
+                  onMouseLeave={e=>{e.currentTarget.style.color='var(--text-3)';e.currentTarget.style.background='none'}}>
+                  <Icon name="trash" size={15} />
+                </button>
                 )}
                 <div
                   role="button"
@@ -124,20 +130,29 @@ export default function TeamsPage() {
                     }
                   }}
                 >
-                  <div style={{ display:'flex', alignItems:'flex-start', gap:14, marginBottom:14, paddingRight:28 }}>
-                    <div style={{ width:44, height:44, borderRadius:12, background:'linear-gradient(135deg,var(--accent),var(--teal))', display:'flex', alignItems:'center', justifyContent:'center', fontSize:20, flexShrink:0 }}>◎</div>
+                  <div style={{ display:'flex', alignItems:'flex-start', gap:13, marginBottom:16, paddingRight:28 }}>
+                    <div style={{
+                      width:42,height:42,borderRadius:10,
+                      background:'var(--surface-elev)',border:'1px solid var(--border)',
+                      display:'flex',alignItems:'center',justifyContent:'center',
+                      color:'var(--accent)',flexShrink:0,
+                    }}>
+                      <Icon name="users" size={19} />
+                    </div>
                     <div style={{ flex:1, minWidth:0 }}>
-                      <h3 style={{ fontSize:15, fontWeight:700, marginBottom:3, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{team.name}</h3>
+                      <h3 style={{ fontSize:15, fontWeight:600, marginBottom:3, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{team.name}</h3>
                       {team.description && <p style={{ fontSize:12, color:'var(--text-2)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{team.description}</p>}
                     </div>
                   </div>
-                  <div style={{ fontSize:12, color:'var(--text-2)', marginBottom:10 }}>{tt.length} tasks · {done} done</div>
-                  <div className="progress-track" style={{ height:4, marginBottom:5 }}>
+                  <div style={{ fontSize:12, color:'var(--text-2)', marginBottom:10 }}>{`${tt.length} tasks · ${done} done`}</div>
+                  <div className="progress-track" style={{ height:4, marginBottom:8 }}>
                     <div className="progress-fill" style={{ width:`${progress}%` }} />
                   </div>
                   <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-                    <span style={{ fontSize:12, color:'var(--text-2)' }}>{progress}% complete</span>
-                    <span style={{ fontSize:12, color:'var(--accent)', fontWeight:500 }}>View →</span>
+                    <span style={{ fontSize:12, color:'var(--text-2)' }}>{`${progress}% complete`}</span>
+                    <span style={{ fontSize:12, color:'var(--accent)', fontWeight:500, display:'inline-flex',alignItems:'center',gap:4 }}>
+                      View <Icon name="arrowR" size={13} />
+                    </span>
                   </div>
                 </div>
               </div>
@@ -166,8 +181,8 @@ export default function TeamsPage() {
       <Modal open={!!deleteConfirm} onClose={() => setDeleteConfirm(null)} title="Delete Team" width={400}>
         {deleteConfirm && (
           <div>
-            <div style={{ padding:'14px 16px', background:'rgba(255,84,112,.06)', border:'1px solid rgba(255,84,112,.2)', borderRadius:12, marginBottom:18 }}>
-              <p style={{ fontSize:14, lineHeight:1.6, color:'var(--text-2)' }}>
+            <div style={{ padding:'14px 16px', background:'var(--red-soft)', border:'1px solid var(--red-border)', borderRadius:12, marginBottom:18 }}>
+              <p style={{ fontSize:13.5, lineHeight:1.6, color:'var(--text-2)' }}>
                 Delete <strong style={{ color:'var(--text)' }}>"{deleteConfirm.name}"</strong>? This removes all members and invitations.
                 Its tasks are kept, but will no longer belong to a team.
                 <strong style={{ color:'var(--red)', display:'block', marginTop:6 }}>This cannot be undone.</strong>
@@ -175,8 +190,8 @@ export default function TeamsPage() {
             </div>
             <div style={{ display:'flex', gap:10, justifyContent:'flex-end' }}>
               <button className="btn-ghost" onClick={() => setDeleteConfirm(null)}>Cancel</button>
-              <button className="btn-danger" onClick={() => handleDelete(deleteConfirm)} disabled={deleting} style={{ padding:'10px 20px' }}>
-                {deleting?<Spinner size={16} color="var(--red)"/>:'🗑 Delete'}
+              <button className="btn-danger" onClick={() => handleDelete(deleteConfirm)} disabled={deleting}>
+                {deleting?<Spinner size={15} color="var(--red)"/>:<><Icon name="trash" size={14} /> Delete</>}
               </button>
             </div>
           </div>
@@ -233,7 +248,7 @@ function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMem
     try {
       const res = await inviteMember(team.id, inviteEmail)
       setInviteResult(res)
-      toast(res.email_sent ? `✉ Email sent to ${inviteEmail}!` : `Invite link generated`)
+      toast(res.email_sent ? `Email sent to ${inviteEmail}!` : 'Invite link generated')
       setInviteEmail(''); loadInvites()
     } catch (e) { toast(e.message, 'error') }
     finally { setInviting(false) }
@@ -263,19 +278,19 @@ function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMem
   }
 
   const tabs = [
-    ['members','👥 Members'],
-    ['invites','✉ Invites'],
-    ['projects','📁 Projects'],
-    ['tasks','✓ Tasks'],
+    ['members','users','Members'],
+    ['invites','mail','Invites'],
+    ['projects','folder','Projects'],
+    ['tasks','tasks','Tasks'],
   ]
 
   return (
-    <Modal open onClose={onClose} title={`◎  ${team.name}`} width={640}>
+    <Modal open onClose={onClose} title={team.name} width={640}>
       {/* Stats */}
       <div style={{ display:'flex', gap:10, marginBottom:16, flexWrap:'wrap' }}>
-        {[[teamTasks.length,'Tasks','var(--accent)'],[teamTasks.filter(t=>t.status==='done').length,'Done','var(--green)'],[members.length,'Members','var(--teal)'],[pendingInvites.length,'Pending','var(--text-2)']].map(([v,l,c])=>(
-          <div key={l} style={{ flex:1, minWidth:70, padding:'10px 12px', background:'var(--bg-input)', borderRadius:10, textAlign:'center', border:'1px solid var(--border)' }}>
-            <div style={{ fontSize:20, fontWeight:800, color:c, fontFamily:"'Syne',sans-serif" }}>{v}</div>
+        {[[teamTasks.length,'Tasks','var(--accent)'],[teamTasks.filter(t=>t.status==='done').length,'Done','var(--green)'],[members.length,'Members','var(--violet)'],[pendingInvites.length,'Pending','var(--amber)']].map(([v,l,c])=>(
+          <div key={l} style={{ flex:1, minWidth:70, padding:'10px 12px', background:'var(--surface-input)', borderRadius:10, textAlign:'center', border:'1px solid var(--border)' }}>
+            <div style={{ fontSize:20, fontWeight:600, letterSpacing:'-.02em', color:c }}>{v}</div>
             <div style={{ fontSize:11, color:'var(--text-2)', marginTop:2, fontWeight:500 }}>{l}</div>
           </div>
         ))}
@@ -285,10 +300,12 @@ function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMem
       </div>
 
       {/* Tabs — scrollable en móvil */}
-      <div className="team-tabs" role="tablist" style={{ display:'flex', gap:4, marginBottom:16, background:'var(--bg-input)', borderRadius:10, padding:4 }}>
-        {tabs.map(([id,label])=>(
+      <div className="team-tabs" role="tablist" style={{ display:'flex', gap:4, marginBottom:16, background:'var(--surface-input)', borderRadius:10, padding:4 }}>
+        {tabs.map(([id,icon,label])=>(
           <button key={id} type="button" role="tab" aria-selected={tab===id}
-            className={`tab ${tab===id?'active':''}`} onClick={()=>setTab(id)} style={{ flex:1 }}>{label}</button>
+            className={`tab ${tab===id?'active':''}`} onClick={()=>setTab(id)} style={{ flex:1 }}>
+            <Icon name={icon} size={14} /> {label}
+          </button>
         ))}
       </div>
 
@@ -301,23 +318,28 @@ function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMem
             const isSelf = sameEmail(m.email, currentEmail)
             const canRemove = m.role !== 'owner' && (isOwner || isSelf)
             return (
-              <div key={m.id} style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 12px', borderRadius:10, border:'1px solid var(--border)', marginBottom:8, background:'var(--bg-input)' }}>
-                <Avatar name={m.username} size={36}/>
+              <div key={m.id} style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 12px', borderRadius:10, border:'1px solid var(--border)', marginBottom:8, background:'var(--surface-input)' }}>
+                <Avatar name={m.username} size={34}/>
                 <div style={{ flex:1, minWidth:0 }}>
                   <div style={{ fontSize:13, fontWeight:600 }}>{`${m.username}${isSelf ? ' (you)' : ''}`}</div>
                   <div style={{ fontSize:11, color:'var(--text-2)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{m.email}</div>
                 </div>
-                <span style={{ fontSize:11, padding:'2px 8px', borderRadius:6, fontWeight:600, flexShrink:0,
-                  background:m.role==='owner'?'rgba(124,109,250,.15)':'var(--bg-hover)',
-                  color:m.role==='owner'?'var(--accent)':'var(--text-2)',
-                  border:`1px solid ${m.role==='owner'?'rgba(124,109,250,.3)':'var(--border)'}` }}>
-                  {m.role==='owner'?'👑 Owner':'Member'}
+                <span className="badge" style={{
+                  fontWeight:600, flexShrink:0,
+                  background:m.role==='owner'?'var(--violet-soft)':'var(--surface-elev)',
+                  color:m.role==='owner'?'var(--violet)':'var(--text-2)',
+                  border:`1px solid ${m.role==='owner'?'rgba(156,134,245,.28)':'var(--border)'}`,
+                }}>
+                  {m.role==='owner' && <Icon name="crown" size={11} />}
+                  {m.role==='owner'?'Owner':'Member'}
                 </span>
                 {canRemove && (
                   <button type="button" onClick={()=>handleRemove(m)} title={isSelf ? 'Leave team' : `Remove ${m.username}`}
                     aria-label={isSelf ? 'Leave team' : `Remove ${m.username}`}
-                    style={{ background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:15, padding:'2px 4px', transition:'color .15s', flexShrink:0 }}
-                    onMouseEnter={e=>e.target.style.color='var(--red)'} onMouseLeave={e=>e.target.style.color='var(--text-3)'}>✕</button>
+                    className="icon-btn"
+                    onMouseEnter={e=>e.target.style.color='var(--red)'} onMouseLeave={e=>e.target.style.color='var(--text-3)'}>
+                    <Icon name="close" size={14} />
+                  </button>
                 )}
               </div>
             )
@@ -339,40 +361,43 @@ function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMem
                 <div style={{ display:'flex', gap:8 }}>
                   <input id="invite-email" className="input" type="email" placeholder="anyone@example.com" value={inviteEmail}
                     onChange={e=>setInviteEmail(e.target.value)} style={{ flex:1 }} autoFocus/>
-                  <button type="submit" className="btn-primary" disabled={inviting} style={{ padding:'10px 16px', flexShrink:0 }}>
-                    {inviting?<Spinner size={15} color="#fff"/>:'✉ Send'}
+                  <button type="submit" className="btn-primary" disabled={inviting} style={{ flexShrink:0 }}>
+                    {inviting?<Spinner size={15} color="#fff"/>:<><Icon name="send" size={14} /> Send</>}
                   </button>
                 </div>
               </form>
               {inviteResult && (
                 <div className="a-scale" style={{ padding:'12px 14px', borderRadius:12, marginBottom:14,
-                  background:inviteResult.email_sent?'rgba(0,229,160,.07)':'rgba(255,181,71,.07)',
-                  border:`1px solid ${inviteResult.email_sent?'rgba(0,229,160,.25)':'rgba(255,181,71,.25)'}` }}>
-                  <div style={{ fontSize:13, fontWeight:600, marginBottom: inviteResult.email_sent ? 0 : 6, color:inviteResult.email_sent?'var(--green)':'var(--amber)' }}>
-                    {inviteResult.email_sent ? '✉ Email sent!' : '⚠ Invitation created, but email could not be sent'}
+                  background:inviteResult.email_sent?'var(--green-soft)':'var(--amber-soft)',
+                  border:`1px solid ${inviteResult.email_sent?'var(--green-border)':'var(--amber-border)'}` }}>
+                  <div style={{ fontSize:13, fontWeight:600, marginBottom: inviteResult.email_sent ? 0 : 6, color:inviteResult.email_sent?'var(--green)':'var(--amber)', display:'flex',alignItems:'center',gap:7 }}>
+                    <Icon name={inviteResult.email_sent?'checkCircle':'alert'} size={14} />
+                    {inviteResult.email_sent ? 'Email sent!' : 'Invitation created, but email could not be sent'}
                   </div>
                   {!inviteResult.email_sent && (
                     <div style={{ fontSize:12, color:'var(--text-2)', lineHeight:1.5 }}>
                       El enlace de invitación se envía por email por seguridad y no se muestra en pantalla. Verificá la configuración de Brevo y reintentá la invitación.
                     </div>
                   )}
-                  <button type="button" onClick={()=>setInviteResult(null)} style={{ background:'none', border:'none', color:'var(--text-2)', cursor:'pointer', fontSize:12, marginTop:8, fontFamily:"'Inter',sans-serif" }}>Dismiss ✕</button>
+                  <button type="button" onClick={()=>setInviteResult(null)} style={{ background:'none', border:'none', color:'var(--text-2)', cursor:'pointer', fontSize:12, marginTop:8 }}>Dismiss</button>
                 </div>
               )}
-              <div style={{ fontSize:11, fontWeight:700, color:'var(--text-3)', textTransform:'uppercase', letterSpacing:'.06em', marginBottom:8 }}>Pending ({pendingInvites.length})</div>
+              <div className="section-label" style={{ marginBottom:8 }}>{`Pending (${pendingInvites.length})`}</div>
               {loadingI ? <div className="skeleton" style={{ height:50, borderRadius:10 }}/> : pendingInvites.length===0
                 ? <div style={{ textAlign:'center', padding:20, color:'var(--text-3)', fontSize:13, border:'1px dashed var(--border)', borderRadius:10 }}>No pending invitations</div>
                 : pendingInvites.map(inv=>(
-                  <div key={inv.id} style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 12px', borderRadius:10, border:'1px solid var(--border)', marginBottom:8, background:'var(--bg-input)' }}>
-                    <div aria-hidden="true" style={{ fontSize:20, flexShrink:0 }}>✉</div>
+                  <div key={inv.id} style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 12px', borderRadius:10, border:'1px solid var(--border)', marginBottom:8, background:'var(--surface-input)' }}>
+                    <Icon name="mail" size={17} style={{ color:'var(--text-3)' }} />
                     <div style={{ flex:1, minWidth:0 }}>
                       <div style={{ fontSize:13, fontWeight:600, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{inv.email}</div>
                       <div style={{ fontSize:11, color:'var(--text-2)' }}>{inv.created_at ? new Date(inv.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric'}) : ''}</div>
                     </div>
-                    <span style={{ fontSize:11, padding:'2px 8px', borderRadius:6, background:'rgba(255,181,71,.12)', color:'var(--amber)', border:'1px solid rgba(255,181,71,.25)', fontWeight:600, flexShrink:0 }}>Pending</span>
+                    <span className="badge" style={{ background:'var(--amber-soft)', color:'var(--amber)', border:'var(--amber-border)', fontWeight:600, flexShrink:0 }}>Pending</span>
                     <button type="button" onClick={()=>handleCancelInvite(inv.id)} aria-label={`Cancel invitation for ${inv.email}`}
-                      style={{ background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:15, padding:'2px 4px', transition:'color .15s', flexShrink:0 }}
-                      onMouseEnter={e=>e.target.style.color='var(--red)'} onMouseLeave={e=>e.target.style.color='var(--text-3)'}>✕</button>
+                      className="icon-btn"
+                      onMouseEnter={e=>e.target.style.color='var(--red)'} onMouseLeave={e=>e.target.style.color='var(--text-3)'}>
+                      <Icon name="close" size={14} />
+                    </button>
                   </div>
               ))}
             </>
@@ -387,8 +412,8 @@ function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMem
             <form onSubmit={handleCreateProject} style={{ display:'flex', gap:8, marginBottom:14, flexWrap:'wrap' }}>
               <input className="input" aria-label="Project name" placeholder="Project name" value={newProject.name} onChange={e=>setNewProject(f=>({...f,name:e.target.value}))} style={{ flex:1, minWidth:130 }} required/>
               <input className="input" aria-label="Project description" placeholder="Description (optional)" value={newProject.description} onChange={e=>setNewProject(f=>({...f,description:e.target.value}))} style={{ flex:1, minWidth:130 }}/>
-              <button type="submit" className="btn-teal" disabled={creatingP} style={{ padding:'10px 16px', flexShrink:0 }}>
-                {creatingP?<Spinner size={14}/>:'+ Add'}
+              <button type="submit" className="btn-teal" disabled={creatingP} style={{ flexShrink:0 }}>
+                {creatingP?<Spinner size={14}/>:<><Icon name="plus" size={14} /> Add</>}
               </button>
             </form>
           ) : (
@@ -397,8 +422,10 @@ function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMem
           {loadingP ? <div className="skeleton" style={{ height:54, borderRadius:10 }}/> : projects.length===0
             ? <div style={{ textAlign:'center', padding:24, color:'var(--text-2)', fontSize:14 }}>No projects yet.</div>
             : projects.map(p=>(
-              <div key={p.id} style={{ display:'flex', alignItems:'center', gap:12, padding:'10px 12px', borderRadius:10, border:'1px solid var(--border)', marginBottom:8, background:'var(--bg-input)' }}>
-                <div aria-hidden="true" style={{ width:34, height:34, borderRadius:9, background:'linear-gradient(135deg,var(--accent),var(--teal))', display:'flex', alignItems:'center', justifyContent:'center', fontSize:16, flexShrink:0 }}>📁</div>
+              <div key={p.id} style={{ display:'flex', alignItems:'center', gap:12, padding:'10px 12px', borderRadius:10, border:'1px solid var(--border)', marginBottom:8, background:'var(--surface-input)' }}>
+                <div aria-hidden="true" style={{ width:34, height:34, borderRadius:9, background:'var(--surface-elev)', border:'1px solid var(--border)', display:'flex', alignItems:'center', justifyContent:'center', color:'var(--accent)', flexShrink:0 }}>
+                  <Icon name="folder" size={16} />
+                </div>
                 <div style={{ flex:1, minWidth:0 }}>
                   <div style={{ fontSize:13, fontWeight:600 }}>{p.name}</div>
                   {p.description&&<div style={{ fontSize:11, color:'var(--text-2)' }}>{p.description}</div>}
@@ -416,11 +443,11 @@ function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMem
             const pri=PRIORITY_CONFIG[t.priority]||PRIORITY_CONFIG.medium
             const sta=STATUS_CONFIG[t.status]||STATUS_CONFIG.todo
             return (
-              <div key={t.id} style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 12px', borderRadius:10, border:'1px solid var(--border)', marginBottom:8, background:'var(--bg-input)' }}>
-                <div aria-hidden="true" style={{ width:7, height:7, borderRadius:'50%', background:sta.dot, flexShrink:0 }}/>
+              <div key={t.id} style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 12px', borderRadius:10, border:'1px solid var(--border)', marginBottom:8, background:'var(--surface-input)' }}>
+                <span className="badge-dot" style={{ background:sta.dot }} />
                 <div style={{ flex:1, fontSize:13, fontWeight:500, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{t.title}</div>
-                <span className="badge" style={{ background:`${pri.color}14`, color:pri.color, fontSize:11, flexShrink:0 }}>{pri.icon}</span>
-                <span className="badge" style={{ background:`${sta.dot}18`, color:sta.dot, fontSize:11, flexShrink:0 }}>{sta.label}</span>
+                <span className="badge" style={{ background:pri.badge, color:pri.color, border:`1px solid ${pri.border}`, flexShrink:0 }}><Icon name={pri.icon} size={11} /> {pri.label}</span>
+                <span className="badge" style={{ background:sta.badge, color:sta.text, border:`1px solid ${sta.border}`, flexShrink:0 }}>{sta.label}</span>
               </div>
             )
           })}

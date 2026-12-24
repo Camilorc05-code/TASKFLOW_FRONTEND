@@ -9,6 +9,7 @@ import { STATUS_CONFIG } from '../utils/constants'
 import KanbanColumn from '../components/board/KanbanColumn'
 import Modal from '../components/ui/Modal'
 import TaskForm from '../components/tasks/TaskForm'
+import Icon from '../components/ui/Icon'
 import Spinner from '../components/ui/Spinner'
 
 export default function BoardPage() {
@@ -35,7 +36,7 @@ export default function BoardPage() {
 
   const moveTask = async (task, status) => {
     if (!task || task.status === status) return
-    if (!canManageTask(task)) { toast('Solo podés modificar tareas asignadas a vos.', 'warn'); return }
+    if (!canManageTask(task)) { toast('You can only update tasks assigned to you.', 'warn'); return }
     try {
       // Solo enviamos el campo que cambia; el backend conserva el resto.
       await updateTask(task.id, { status })
@@ -54,7 +55,7 @@ export default function BoardPage() {
 
   const handleDelete = async (id) => {
     const task = tasks.find(t => t.id === id)
-    if (!canManageTask(task)) { toast('Solo podés eliminar tareas asignadas a vos.', 'warn'); return }
+    if (!canManageTask(task)) { toast('You can only delete tasks assigned to you.', 'warn'); return }
     const ok = await confirm({
       title: 'Delete task',
       message: task ? `Delete "${task.title}"? This cannot be undone.` : 'Delete this task? This cannot be undone.',
@@ -76,19 +77,19 @@ export default function BoardPage() {
     <div style={{ flex:1, overflow:'hidden', display:'flex', flexDirection:'column' }}>
 
       {/* Header */}
-      <div className="page-header" style={{ padding:'20px 24px 16px', display:'flex', alignItems:'center', justifyContent:'space-between', borderBottom:'1px solid var(--border)', flexShrink:0 }}>
+      <div className="page-header" style={{ padding:'22px 28px 18px', display:'flex', alignItems:'center', justifyContent:'space-between', borderBottom:'1px solid var(--border)', flexShrink:0 }}>
         <div>
-          <h1 className="a-slidel" style={{ fontSize:22, fontWeight:800, fontFamily:"'Syne',sans-serif", marginBottom:3 }}>Board</h1>
-          <p style={{ color:'var(--text-2)', fontSize:13 }}>{tasks.length} tasks · swipe to see columns</p>
+          <h1 className="a-slidel page-title">Board</h1>
+          <p className="page-subtitle">{`${tasks.length} task${tasks.length === 1 ? '' : 's'} · drag or use the status selector to move cards`}</p>
         </div>
         <button className="btn-primary a-slider" onClick={() => { setCreateStatus('todo'); setShowCreate(true) }} style={{ flexShrink:0 }}>
-          + Task
+          <Icon name="plus" size={15} /> New Task
         </button>
       </div>
 
       {error && (
-        <div role="alert" style={{ margin:'12px 24px 0', padding:'11px 14px', borderRadius:10, background:'rgba(255,84,112,.08)', border:'1px solid rgba(255,84,112,.25)', color:'var(--red)', fontSize:13 }}>
-          {error} <button type="button" className="btn-ghost" onClick={refresh} style={{ marginLeft:10, fontSize:12 }}>Retry</button>
+        <div role="alert" style={{ margin:'12px 24px 0', padding:'11px 14px', borderRadius:10, background:'var(--red-soft)', border:'1px solid var(--red-border)', color:'var(--red)', fontSize:13, display:'flex', alignItems:'center', gap:10 }}>
+          <Icon name="alert" size={16} /> {error} <button type="button" className="btn-ghost" onClick={refresh} style={{ marginLeft:'auto', fontSize:12 }}>Retry</button>
         </div>
       )}
 

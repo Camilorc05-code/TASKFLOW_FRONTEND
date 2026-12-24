@@ -2,17 +2,18 @@ import { useState } from 'react'
 import { moveItemToSprint, deleteBacklogItem } from '../services/backlogApi'
 import { useToast } from '../context/ToastContext'
 import { useConfirm } from '../context/ConfirmContext'
+import Icon from '../components/ui/Icon'
 
 const TYPE_CFG = {
-  story: { icon:'📖', color:'#5b8fff', label:'Story' },
-  bug:   { icon:'🐛', color:'#ff5470', label:'Bug'   },
-  task:  { icon:'✓',  color:'#8891b0', label:'Task'  },
-  epic:  { icon:'⚡', color:'#ffb547', label:'Epic'  },
+  story: { icon:'book', color:'var(--accent)', label:'Story' },
+  bug:   { icon:'bug',  color:'var(--red)',    label:'Bug'   },
+  task:  { icon:'check',color:'var(--text-2)', label:'Task'  },
+  epic:  { icon:'flag', color:'var(--amber)',  label:'Epic'  },
 }
 const PRI_CFG = {
-  low:    { color:'#8891b0', icon:'▼', label:'Low'    },
-  medium: { color:'#ffb547', icon:'◆', label:'Medium' },
-  high:   { color:'#ff5470', icon:'▲', label:'High'   },
+  low:    { color:'var(--text-2)', icon:'arrowDown', label:'Low'    },
+  medium: { color:'var(--amber)',  icon:'minus',     label:'Medium' },
+  high:   { color:'var(--red)',    icon:'arrowUp',   label:'High'   },
 }
 
 export default function BacklogItemRow({ item, sprints, onRefresh, onEdit, isDragging, onDragStart, onDragEnd, canManage = true }) {
@@ -55,71 +56,68 @@ export default function BacklogItemRow({ item, sprints, onRefresh, onEdit, isDra
       draggable={canManage}
       onDragStart={canManage ? onDragStart : undefined}
       onDragEnd={canManage ? onDragEnd : undefined}
-      style={{
-        display:'flex', alignItems:'center', gap:12, padding:'11px 16px',
-        borderBottom:'1px solid var(--border)', background:'var(--bg-card)',
-        cursor: canManage ? 'grab' : 'default', transition:'background .15s',
-        opacity: isDragging ? .4 : 1,
-      }}
-      onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-hover)'}
-      onMouseLeave={e => e.currentTarget.style.background = 'var(--bg-card)'}
-    >
+      className={`backlog-row ${isDragging ? 'dragging' : ''}`}
+      style={{ cursor: canManage ? 'grab' : 'default' }}>
+
       {/* drag handle */}
-      <span aria-hidden="true" style={{ color:'var(--text-3)', fontSize:14, cursor:'grab', flexShrink:0 }}>⠿</span>
+      <span aria-hidden="true" style={{ color:'var(--text-3)', cursor:'grab', display:'flex' }}>
+        <Icon name="grip" size={15} />
+      </span>
 
       {/* type icon */}
-      <span title={type.label} style={{ fontSize:16, flexShrink:0 }}>{type.icon}</span>
+      <span title={type.label} style={{ color:type.color, display:'flex' }}>
+        <Icon name={type.icon} size={15} />
+      </span>
 
       {/* title */}
       <div style={{ flex:1, minWidth:0 }}>
-        <div style={{ fontSize:14, fontWeight:500, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', marginBottom: labels.length ? 4 : 0 }}>
+        <div style={{ fontSize:13.5, fontWeight:500, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', marginBottom: labels.length ? 4 : 0 }}>
           {item.title}
         </div>
         {labels.length > 0 && (
           <div style={{ display:'flex', gap:4, flexWrap:'wrap' }}>
-            {labels.map(l => (
-              <span key={l} style={{ fontSize:10, padding:'1px 7px', borderRadius:4, background:'rgba(124,109,250,.12)', color:'var(--accent)', fontWeight:600 }}>{l}</span>
-            ))}
+            {labels.map(l => <span key={l} className="tag-pill">{l}</span>)}
           </div>
         )}
       </div>
 
       {/* story points */}
       {item.story_points != null && (
-        <span style={{ fontSize:12, minWidth:28, textAlign:'center', padding:'3px 8px', borderRadius:7, background:'var(--bg-input)', color:'var(--text-2)', fontWeight:700, flexShrink:0 }}>
-          {item.story_points}
-        </span>
+        <span className="pts-pill">{item.story_points}</span>
       )}
 
       {/* priority */}
-      <span title={`Priority: ${pri.label}`} style={{ color:pri.color, fontSize:13, flexShrink:0 }}>{pri.icon}</span>
+      <span title={`Priority: ${pri.label}`} style={{ color:pri.color, display:'flex' }}><Icon name={pri.icon} size={13} /></span>
 
       {/* sprint selector */}
       <select
+        className="input col-hide-mobile"
         value={item.sprint_id || ''}
         onChange={e => handleMove(e.target.value)}
         disabled={moving || !canManage}
         onClick={e => e.stopPropagation()}
         aria-label={`Sprint for ${item.title}`}
-        style={{ fontSize:12, padding:'4px 8px', background:'var(--bg-input)', border:'1px solid var(--border)', borderRadius:7, color:'var(--text-2)', cursor:'pointer', maxWidth:130 }}>
+        style={{ padding:'4px 7px', fontSize:12, cursor:'pointer', maxWidth:130 }}>
         <option value="">Backlog</option>
         {sprints.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
       </select>
 
       {/* actions */}
       {canManage && (
-        <>
+        <div style={{ display:'flex', gap:2, justifyContent:'flex-end' }}>
           <button type="button" onClick={e => { e.stopPropagation(); onEdit(item) }}
-            aria-label={`Edit ${item.title}`}
-            style={{ background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:15, padding:'2px 5px', transition:'color .15s', flexShrink:0 }}
+            aria-label={`Edit ${item.title}`} className="icon-btn"
             onMouseEnter={e => e.target.style.color = 'var(--accent)'}
-            onMouseLeave={e => e.target.style.color = 'var(--text-3)'}>✎</button>
+            onMouseLeave={e => e.target.style.color = 'var(--text-3)'}>
+            <Icon name="edit" size={14} />
+          </button>
           <button type="button" onClick={handleDelete}
-            aria-label={`Delete ${item.title}`}
-            style={{ background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:15, padding:'2px 5px', transition:'color .15s', flexShrink:0 }}
+            aria-label={`Delete ${item.title}`} className="icon-btn"
             onMouseEnter={e => e.target.style.color = 'var(--red)'}
-            onMouseLeave={e => e.target.style.color = 'var(--text-3)'}>✕</button>
-        </>
+            onMouseLeave={e => e.target.style.color = 'var(--text-3)'}>
+            <Icon name="trash" size={14} />
+          </button>
+        </div>
       )}
     </div>
   )

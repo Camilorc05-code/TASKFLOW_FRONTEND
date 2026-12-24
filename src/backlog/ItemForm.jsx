@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { createBacklogItem, updateBacklogItem } from '../services/backlogApi'
 import Spinner from '../components/ui/Spinner'
+import Icon from '../components/ui/Icon'
 
 export default function ItemForm({ item, sprints = [], teams = [], onClose, onSave, toast }) {
   const [loading, setLoading] = useState(false)
@@ -44,17 +45,11 @@ export default function ItemForm({ item, sprints = [], teams = [], onClose, onSa
       <div>
         <span className="label" id="item-type-label">Type</span>
         <div role="group" aria-labelledby="item-type-label" style={{ display:'flex', gap:8 }}>
-          {[['story','📖','Story'],['bug','🐛','Bug'],['task','✓','Task'],['epic','⚡','Epic']].map(([val,icon,label]) => (
+          {[['story','book','Story'],['bug','bug','Bug'],['task','check','Task'],['epic','flag','Epic']].map(([val,icon,label]) => (
             <button key={val} type="button" onClick={() => set('item_type', val)}
               aria-pressed={form.item_type === val}
-              style={{
-                flex:1, padding:'9px 8px', borderRadius:9, border:`1px solid ${form.item_type===val ? 'var(--accent)' : 'var(--border)'}`,
-                background: form.item_type===val ? 'rgba(124,109,250,.12)' : 'var(--bg-input)',
-                color: form.item_type===val ? 'var(--accent)' : 'var(--text-2)',
-                cursor:'pointer', fontSize:13, fontWeight:500, fontFamily:"'Inter',sans-serif",
-                transition:'all .15s',
-              }}>
-              <span aria-hidden="true">{icon}</span> {label}
+              className={`choice-btn ${form.item_type===val?'selected':''}`}>
+              <Icon name={icon} size={14} /> {label}
             </button>
           ))}
         </div>
@@ -79,9 +74,9 @@ export default function ItemForm({ item, sprints = [], teams = [], onClose, onSa
         <div>
           <label className="label" htmlFor="item-priority">Priority</label>
           <select id="item-priority" className="input" value={form.priority} onChange={e => set('priority', e.target.value)}>
-            <option value="low">▼ Low</option>
-            <option value="medium">◆ Medium</option>
-            <option value="high">▲ High</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
           </select>
         </div>
         {/* Status */}
@@ -132,7 +127,7 @@ export default function ItemForm({ item, sprints = [], teams = [], onClose, onSa
           onChange={e => set('labels', e.target.value)} />
       </div>
 
-      <div style={{ display:'flex', gap:10, justifyContent:'flex-end', paddingTop:6 }}>
+      <div className="form-actions">
         <button type="button" className="btn-ghost" onClick={onClose}>Cancel</button>
         <button type="submit" className="btn-primary" disabled={loading}>
           {loading ? <Spinner size={16} color="#fff" /> : item?.id ? 'Save Changes' : 'Create Item'}

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { createSprint, updateSprint } from '../services/backlogApi'
 import Spinner from '../components/ui/Spinner'
+import Icon from '../components/ui/Icon'
 
 export default function SprintForm({ sprint, teams = [], onClose, onSave, toast }) {
   const [loading, setLoading] = useState(false)
@@ -32,7 +33,7 @@ export default function SprintForm({ sprint, teams = [], onClose, onSave, toast 
         end_date:   form.end_date   || null,
       }
       if (sprint?.id) { await updateSprint(sprint.id, payload); toast('Sprint updated!') }
-      else            { await createSprint(payload);             toast('Sprint created! 🚀') }
+      else            { await createSprint(payload);             toast('Sprint created!') }
       onSave()
     } catch (e) { toast(e.message, 'error') }
     finally { setLoading(false) }
@@ -63,7 +64,9 @@ export default function SprintForm({ sprint, teams = [], onClose, onSave, toast 
         </div>
       </div>
       {error && (
-        <p id="sprint-date-error" role="alert" style={{ fontSize:12, color:'var(--red)' }}>⚠ {error}</p>
+        <p id="sprint-date-error" role="alert" style={{ fontSize:12, color:'var(--red)', display:'flex',alignItems:'center',gap:6 }}>
+          <Icon name="alert" size={12} /> {error}
+        </p>
       )}
       {teams.length > 0 && (
         <div>
@@ -74,7 +77,7 @@ export default function SprintForm({ sprint, teams = [], onClose, onSave, toast 
           </select>
         </div>
       )}
-      <div style={{ display:'flex', gap:10, justifyContent:'flex-end', paddingTop:6 }}>
+      <div className="form-actions">
         <button type="button" className="btn-ghost" onClick={onClose}>Cancel</button>
         <button type="submit" className="btn-primary" disabled={loading}>
           {loading ? <Spinner size={16} color="#fff" /> : sprint?.id ? 'Save Sprint' : 'Create Sprint'}

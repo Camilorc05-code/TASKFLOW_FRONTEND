@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
+import Icon from './Icon'
 
 export default function Modal({ open, onClose, title, children, width = 520 }) {
   const titleId = useId()
@@ -71,9 +72,9 @@ export default function Modal({ open, onClose, title, children, width = 520 }) {
       onClick={e => e.target === e.currentTarget && onClose()}
       style={{
         position:'fixed', inset:0,
-        background:'rgba(0,0,0,.75)', backdropFilter:'blur(10px)',
-        display:'flex', alignItems:'center', justifyContent:'center',
-        zIndex:1000, padding:20, animation:'fadeIn .2s ease',
+        background:'rgba(4,7,12,.72)', backdropFilter:'blur(6px)',
+        display:'flex',alignItems:'center',justifyContent:'center',
+        zIndex:1000, padding:20, animation:'fadeIn .18s ease',
       }}>
       <div
         ref={boxRef}
@@ -83,23 +84,30 @@ export default function Modal({ open, onClose, title, children, width = 520 }) {
         aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
         style={{
-          background:'var(--bg-card)', border:'1px solid var(--border-2)',
-          borderRadius:20, width:'100%', maxWidth:width,
+          background:'var(--surface)', border:'1px solid var(--border-2)',
+          borderRadius:16, width:'100%', maxWidth:width,
           maxHeight:'90vh', overflowY:'auto',
-          animation:'modalIn .32s cubic-bezier(.22,.68,0,1.2)',
-          boxShadow:'0 48px 120px rgba(0,0,0,.7)',
+          animation:'modalIn .2s ease',
+          boxShadow:'var(--shadow-lg)',
           position:'relative', outline:'none',
         }}>
-        {/* Handle bar visual en móvil */}
-        <div aria-hidden="true" style={{ position:'absolute', top:10, left:'50%', transform:'translateX(-50%)', width:40, height:4, borderRadius:100, background:'var(--border-2)' }} />
-        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'26px 24px 16px' }}>
-          <h2 id={titleId} style={{ fontSize:18, fontWeight:700, fontFamily:"'Syne',sans-serif" }}>{title}</h2>
+        <div style={{
+          display:'flex',alignItems:'center',justifyContent:'space-between',
+          padding:'18px 22px 14px', borderBottom:'1px solid var(--border)',
+        }}>
+          <h2 id={titleId} style={{ fontSize:16,fontWeight:600,letterSpacing:'-.015em',color:'var(--text)' }}>{title}</h2>
           <button type="button" onClick={onClose} aria-label="Close dialog"
-            style={{ background:'none', border:'none', color:'var(--text-2)', fontSize:22, cursor:'pointer', lineHeight:1, padding:4, borderRadius:6, transition:'color .15s', width:34, height:34, display:'flex', alignItems:'center', justifyContent:'center' }}
-            onMouseEnter={e=>e.target.style.color='var(--text)'}
-            onMouseLeave={e=>e.target.style.color='var(--text-2)'}>✕</button>
+            style={{
+              background:'none',border:'none',color:'var(--text-3)',cursor:'pointer',
+              padding:6,borderRadius:'var(--radius)',display:'flex',
+              transition:'color .15s,background .15s',
+            }}
+            onMouseEnter={e=>{e.currentTarget.style.color='var(--text)';e.currentTarget.style.background='var(--surface-hover)'}}
+            onMouseLeave={e=>{e.currentTarget.style.color='var(--text-3)';e.currentTarget.style.background='none'}}>
+            <Icon name="close" size={17} />
+          </button>
         </div>
-        <div style={{ padding:'0 24px 28px' }}>{children}</div>
+        <div style={{ padding:'20px 22px 24px' }}>{children}</div>
       </div>
     </div>
   )

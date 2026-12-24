@@ -3,9 +3,11 @@ import { createTask, updateTask, getTeamMembers, getTeamProjects } from '../../s
 import { useToast } from '../../context/ToastContext'
 import { useAuth } from '../../context/AuthContext'
 import Spinner from '../ui/Spinner'
+import Icon from '../ui/Icon'
 
 export default function TaskForm({ task, teams = [], onClose, onSave }) {
   const { toast } = useToast()
+  const { userId } = useAuth()
   const [loading, setLoading] = useState(false)
   const [members, setMembers] = useState([])
   const [projects, setProjects] = useState([])
@@ -127,8 +129,9 @@ export default function TaskForm({ task, teams = [], onClose, onSave }) {
       </div>
 
       {editingTeamTask && !isTeamOwner && (
-        <div style={{ padding:'10px 12px', borderRadius:10, background:'rgba(124,109,250,.08)', border:'1px solid rgba(124,109,250,.2)', fontSize:12, color:'var(--text-2)' }}>
-          Solo podés editar el contenido y el estado de las tareas asignadas a vos. La asignación y el equipo los gestiona el propietario.
+        <div className="info-box" style={{ display:'flex', alignItems:'flex-start', gap:8 }}>
+          <Icon name="info" size={14} style={{ color:'var(--violet)', marginTop:1 }} />
+          <span>You can edit the content and status of tasks assigned to you. Team and assignee are managed by the team owner.</span>
         </div>
       )}
       <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>

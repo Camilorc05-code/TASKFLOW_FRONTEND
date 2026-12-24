@@ -7,6 +7,7 @@ import Spinner from '../components/ui/Spinner'
 import { AuthShell } from '../components/AuthShell'
 import { storage } from '../services/storage'
 import { safeRedirectPath } from '../utils/helpers'
+import Icon from '../components/ui/Icon'
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -26,7 +27,7 @@ export default function LoginPage() {
     try {
       const data = await login(form.email, form.password)
       logIn(data.user.username, data.access_token, data.user.email, data.user.id)
-      toast(`Welcome back, ${data.user.username}! 🎉`)
+      toast(`Welcome back, ${data.user.username}!`)
 
       // Si venía de una invitación, continuar ese flujo.
       const pendingInvite = params.get('token') || storage.get('taskflow_pending_invite')
@@ -45,8 +46,8 @@ export default function LoginPage() {
     <AuthShell title="Welcome back" sub="Sign in to your workspace">
       <form onSubmit={handleSubmit} style={{ display:'flex', flexDirection:'column', gap:18 }}>
         {sessionExpired && (
-          <div role="status" style={{ padding:'11px 14px', borderRadius:10, background:'rgba(255,181,71,.08)', border:'1px solid rgba(255,181,71,.25)', color:'var(--amber)', fontSize:13, lineHeight:1.5 }}>
-            Your session expired. Please sign in again.
+          <div role="status" className="warn-box" style={{ display:'flex',alignItems:'center',gap:9 }}>
+            <Icon name="alert" size={15} /> Your session expired. Please sign in again.
           </div>
         )}
         <div>
@@ -64,8 +65,10 @@ export default function LoginPage() {
               required style={{ paddingRight:72 }} />
             <button type="button" onClick={() => setShowPassword(v => !v)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
-              style={{ position:'absolute', right:10, top:'50%', transform:'translateY(-50%)', background:'none', border:'none', color:'var(--text-2)', cursor:'pointer', fontSize:12, fontFamily:"'Inter',sans-serif", padding:4 }}>
-              {showPassword ? 'Hide' : 'Show'}
+              style={{ position:'absolute', right:8, top:'50%', transform:'translateY(-50%)', background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', padding:5, display:'flex', transition:'color .14s' }}
+              onMouseEnter={e=>e.currentTarget.style.color='var(--text)'}
+              onMouseLeave={e=>e.currentTarget.style.color='var(--text-3)'}>
+              <Icon name={showPassword ? 'eyeOff' : 'eye'} size={15} />
             </button>
           </div>
           <div style={{ textAlign:'right', marginTop:8 }}>
@@ -78,8 +81,8 @@ export default function LoginPage() {
           </div>
         </div>
         <button type="submit" className="btn-primary" disabled={loading}
-          style={{ width:'100%', justifyContent:'center', padding:14, fontSize:15, marginTop:4 }}>
-          {loading ? <Spinner size={18} color="#fff" /> : 'Sign In'}
+          style={{ width:'100%', justifyContent:'center', padding:12, marginTop:4 }}>
+          {loading ? <Spinner size={16} color="#fff" /> : 'Sign In'}
         </button>
       </form>
       <p style={{ textAlign:'center', marginTop:24, color:'var(--text-2)', fontSize:14 }}>
@@ -138,7 +141,7 @@ function ForgotPassword({ onBack }) {
                 onChange={e => setEmail(e.target.value)} autoFocus required />
             </div>
             <button type="submit" className="btn-primary" disabled={loading}>
-              {loading ? <Spinner size={16} color="#fff" /> : 'Send Reset Link →'}
+              {loading ? <Spinner size={16} color="#fff" /> : <>Send Reset Link <Icon name="arrowR" size={14} /></>}
             </button>
           </>
         ) : (
@@ -159,12 +162,12 @@ function ForgotPassword({ onBack }) {
                 onChange={e => setNewPass(e.target.value)} required />
             </div>
             <button type="submit" className="btn-primary" disabled={loading}>
-              {loading ? <Spinner size={16} color="#fff" /> : '🔐 Reset Password'}
+              {loading ? <Spinner size={16} color="#fff" /> : <>Reset Password <Icon name="lock" size={14} /></>}
             </button>
           </>
         )}
         <button type="button" onClick={onBack} className="btn-ghost" style={{ width:'100%', justifyContent:'center' }}>
-          ← Back to Sign In
+          <Icon name="arrowL" size={14} /> Back to Sign In
         </button>
       </form>
     </AuthShell>

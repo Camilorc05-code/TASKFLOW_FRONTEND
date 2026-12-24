@@ -4,6 +4,7 @@ import { confirmPasswordReset } from '../services/api'
 import { useToast } from '../context/ToastContext'
 import Spinner from '../components/ui/Spinner'
 import { AuthShell } from '../components/AuthShell'
+import Icon from '../components/ui/Icon'
 
 export default function ResetPasswordPage() {
   const [params]  = useSearchParams()
@@ -58,17 +59,17 @@ export default function ResetPasswordPage() {
             aria-invalid={!!mismatch}
             aria-describedby={mismatch ? 'reset-page-mismatch' : undefined} />
           {mismatch && (
-            <p id="reset-page-mismatch" role="alert" style={{ fontSize:12, color:'var(--red)', marginTop:5 }}>
-              ⚠ Passwords do not match
+            <p id="reset-page-mismatch" role="alert" style={{ fontSize:12, color:'var(--red)', marginTop:5, display:'flex',alignItems:'center',gap:5 }}>
+              <Icon name="alert" size={12} /> Passwords do not match
             </p>
           )}
         </div>
         <button type="submit" className="btn-primary" disabled={loading}
-          style={{ width:'100%', justifyContent:'center', padding:14 }}>
-          {loading ? <Spinner size={18} color="#fff" /> : 'Reset Password'}
+          style={{ width:'100%', justifyContent:'center', padding:12 }}>
+          {loading ? <Spinner size={16} color="#fff" /> : 'Reset Password'}
         </button>
         <Link to="/login" className="btn-ghost" style={{ justifyContent:'center', textDecoration:'none' }}>
-          ← Back to Sign In
+          <Icon name="arrowL" size={14} /> Back to Sign In
         </Link>
       </form>
     </AuthShell>

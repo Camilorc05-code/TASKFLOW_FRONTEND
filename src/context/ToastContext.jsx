@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react'
+import Icon from '../components/ui/Icon'
 
 const Ctx = createContext(null)
 
@@ -37,36 +38,43 @@ export function ToastProvider({ children }) {
         aria-label="Notifications"
         style={{ position:'fixed', top:20, right:20, zIndex:9999, display:'flex', flexDirection:'column', gap:10, pointerEvents:'none' }}
       >
-        {toasts.map(t => (
+        {toasts.map(t => {
+          const tone = t.type === 'error'
+            ? { fg:'var(--red)', border:'var(--red-border)' }
+            : t.type === 'warn'
+              ? { fg:'var(--amber)', border:'var(--amber-border)' }
+              : { fg:'var(--green)', border:'var(--green-border)' }
+          return (
           <div key={t.id}
             role={t.type === 'error' ? 'alert' : 'status'}
             aria-live={t.type === 'error' ? 'assertive' : 'polite'}
             style={{
-              display:'flex', alignItems:'center', gap:12,
-              padding:'14px 20px', borderRadius:14,
-              background: t.type==='error' ? '#1a0d14' : t.type==='warn' ? '#1a1508' : '#081a12',
-              border: `1px solid ${t.type==='error' ? 'rgba(255,84,112,.35)' : t.type==='warn' ? 'rgba(255,181,71,.35)' : 'rgba(0,229,160,.35)'}`,
-              color: t.type==='error' ? '#ff5470' : t.type==='warn' ? '#ffb547' : '#00e5a0',
-              fontSize:14, fontWeight:500, minWidth:260, maxWidth:400,
-              boxShadow:'0 16px 48px rgba(0,0,0,.6), 0 2px 8px rgba(0,0,0,.4)',
-              animation:'toastIn .4s cubic-bezier(.22,.68,0,1.2)',
+              display:'flex', alignItems:'flex-start', gap:11,
+              padding:'12px 14px', borderRadius:12,
+              background:'var(--surface-elev)',
+              border:`1px solid ${tone.border}`,
+              boxShadow:'var(--shadow-lg)',
+              fontSize:13, minWidth:280, maxWidth:420,
+              animation:'toastIn .2s ease',
               pointerEvents:'auto',
             }}>
-            <span aria-hidden="true" style={{ fontSize:20, flexShrink:0 }}>{t.type==='error'?'✗':t.type==='warn'?'⚠':'✓'}</span>
+            <span style={{ color:tone.fg, marginTop:2 }}>
+              <Icon name={t.type==='error'?'alert':t.type==='warn'?'alert':'check'} size={15} />
+            </span>
             <button
               type="button"
               onClick={() => dismiss(t.id)}
               aria-label="Dismiss notification"
               style={{
                 flex:1, display:'flex', alignItems:'center',
-                background:'none', border:'none', color:'inherit',
+                background:'none', border:'none', color:'var(--text)',
                 font:'inherit', textAlign:'left', cursor:'pointer', padding:0,
               }}
             >
-              <span style={{ lineHeight:1.4 }}>{t.msg}</span>
+              <span style={{ lineHeight:1.5 }}>{t.msg}</span>
             </button>
           </div>
-        ))}
+        )})}
       </div>
     </Ctx.Provider>
   )

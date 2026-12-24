@@ -4,6 +4,7 @@ import { register } from '../services/api'
 import { useToast } from '../context/ToastContext'
 import Spinner from '../components/ui/Spinner'
 import { AuthShell } from '../components/AuthShell'
+import Icon from '../components/ui/Icon'
 
 export default function RegisterPage() {
   const navigate = useNavigate()
@@ -26,7 +27,7 @@ export default function RegisterPage() {
         email: form.email.trim(),
         password: form.password,
       })
-      toast('Account created! Sign in to get started 🚀')
+      toast('Account created! Sign in to get started')
 
       // Conserva el contexto de invitación/redirect al pasar por el login.
       const query = new URLSearchParams()
@@ -60,12 +61,14 @@ export default function RegisterPage() {
               onChange={e => setForm(f => ({ ...f, password: e.target.value }))} required style={{ paddingRight:72 }} />
             <button type="button" onClick={() => setShowPassword(v => !v)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
-              style={{ position:'absolute', right:10, top:'50%', transform:'translateY(-50%)', background:'none', border:'none', color:'var(--text-2)', cursor:'pointer', fontSize:12, fontFamily:"'Inter',sans-serif", padding:4 }}>
-              {showPassword ? 'Hide' : 'Show'}
+              style={{ position:'absolute', right:8, top:'50%', transform:'translateY(-50%)', background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', padding:5, display:'flex', transition:'color .14s' }}
+              onMouseEnter={e=>e.currentTarget.style.color='var(--text)'}
+              onMouseLeave={e=>e.currentTarget.style.color='var(--text-3)'}>
+              <Icon name={showPassword ? 'eyeOff' : 'eye'} size={15} />
             </button>
           </div>
         </div>
-        <button type="submit" className="btn-primary" disabled={loading} style={{ width:'100%', justifyContent:'center', padding:14, fontSize:15, marginTop:4 }}>
+        <button type="submit" className="btn-primary" disabled={loading} style={{ width:'100%', justifyContent:'center', padding:12, marginTop:4 }}>
           {loading ? <Spinner size={18} color="#fff" /> : 'Create Account'}
         </button>
       </form>

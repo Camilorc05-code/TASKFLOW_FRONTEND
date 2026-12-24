@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { updateSprint, deleteSprint } from '../services/backlogApi'
 import { useToast } from '../context/ToastContext'
 import { useConfirm } from '../context/ConfirmContext'
+import Icon from '../components/ui/Icon'
 
 const STATUS_CFG = {
-  planning:  { label: 'Planning',   color: '#8891b0', bg: 'rgba(136,145,176,.12)' },
-  active:    { label: 'Active',     color: '#00e5b3', bg: 'rgba(0,229,179,.1)'    },
-  completed: { label: 'Completed',  color: '#7c6dfa', bg: 'rgba(124,109,250,.12)' },
+  planning:  { label: 'Planning',   color: 'var(--text-2)', bg: 'var(--surface-elev)', border: 'var(--border)' },
+  active:    { label: 'Active',     color: 'var(--green)',  bg: 'var(--green-soft)',   border: 'var(--green-border)' },
+  completed: { label: 'Completed',  color: 'var(--violet)', bg: 'var(--violet-soft)',  border: 'rgba(156,134,245,.28)' },
 }
 
 export default function SprintCard({ sprint, items, onRefresh, onSelectSprint, selected, canManage = true }) {
@@ -59,72 +60,78 @@ export default function SprintCard({ sprint, items, onRefresh, onSelectSprint, s
         if (e.target !== e.currentTarget) return
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select() }
       }}
+      className="card a-fadeup"
       style={{
-        background: 'var(--bg-card)', border: `1px solid ${selected ? 'var(--accent)' : 'var(--border)'}`,
-        borderRadius: 14, padding: '18px 20px', cursor: 'pointer',
-        transition: 'all .2s cubic-bezier(.22,.68,0,1.2)',
-        boxShadow: selected ? '0 0 32px var(--accent-glow)' : 'none',
-        animation: 'cardPop .4s ease',
-        opacity: busy ? .6 : 1,
-      }}
-      onMouseEnter={e => { if (!selected) e.currentTarget.style.borderColor = 'var(--border-2)' }}
-      onMouseLeave={e => { if (!selected) e.currentTarget.style.borderColor = 'var(--border)' }}>
+        cursor:'pointer', padding:'17px 18px', opacity: busy ? .6 : 1,
+        borderColor: selected ? 'var(--accent)' : 'var(--border)',
+        background: selected ? 'var(--surface-elev)' : 'var(--surface)',
+        boxShadow: selected ? '0 0 0 3px var(--accent-soft)' : 'var(--shadow-sm)',
+      }}>
 
       {/* Header */}
-      <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:10 }}>
+      <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:12 }}>
         <div style={{ flex:1, minWidth:0 }}>
-          <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:4 }}>
-            <h3 style={{ fontSize:15, fontWeight:700, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{sprint.name}</h3>
-            <span style={{ fontSize:11, padding:'2px 9px', borderRadius:100, background:cfg.bg, color:cfg.color, fontWeight:600, flexShrink:0 }}>
+          <div style={{ display:'flex', alignItems:'center', gap:9, marginBottom:5, flexWrap:'wrap' }}>
+            <h3 style={{ fontSize:14.5, fontWeight:600, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{sprint.name}</h3>
+            <span className="badge" style={{ background:cfg.bg, color:cfg.color, border:`1px solid ${cfg.border}` }}>
               {cfg.label}
             </span>
           </div>
-          {sprint.goal && <p style={{ fontSize:13, color:'var(--text-2)', lineHeight:1.4, display:'-webkit-box', WebkitLineClamp:2, WebkitBoxOrient:'vertical', overflow:'hidden' }}>{sprint.goal}</p>}
+          {sprint.goal && <p style={{ fontSize:12.5, color:'var(--text-2)', lineHeight:1.5, display:'-webkit-box', WebkitLineClamp:2, WebkitBoxOrient:'vertical', overflow:'hidden' }}>{sprint.goal}</p>}
         </div>
         {canManage && (
-          <div style={{ display:'flex', gap:6, marginLeft:12, flexShrink:0 }}>
+          <div style={{ display:'flex', gap:6, marginLeft:10, flexShrink:0, alignItems:'center' }}>
             {sprint.status !== 'completed' && (
               <button type="button" onClick={e => { e.stopPropagation(); handleToggleStatus() }}
                 disabled={busy}
+                className="badge"
                 aria-label={sprint.status === 'planning' ? `Start ${sprint.name}` : `Complete ${sprint.name}`}
-                style={{ fontSize:11, padding:'4px 10px', borderRadius:7, border:'none', background: sprint.status==='planning' ? 'rgba(0,229,179,.12)' : 'rgba(136,145,176,.12)', color: sprint.status==='planning' ? 'var(--teal)' : 'var(--text-2)', cursor:'pointer', fontWeight:600, fontFamily:"'Inter',sans-serif", transition:'all .15s' }}>
-                {sprint.status === 'planning' ? '▶ Start' : '✓ Complete'}
+                style={{
+                  padding:'5px 9px', cursor:'pointer', fontFamily:'inherit',
+                  background: sprint.status==='planning' ? 'var(--green-soft)' : 'var(--surface-elev)',
+                  color: sprint.status==='planning' ? 'var(--green)' : 'var(--text-2)',
+                  border:`1px solid ${sprint.status==='planning' ? 'var(--green-border)' : 'var(--border)'}`,
+                }}>
+                <Icon name={sprint.status === 'planning' ? 'play' : 'check'} size={11} />
+                {sprint.status === 'planning' ? 'Start' : 'Complete'}
               </button>
             )}
             <button type="button" onClick={e => { e.stopPropagation(); handleDelete() }}
               disabled={busy}
               aria-label={`Delete ${sprint.name}`}
-              style={{ background:'none', border:'none', color:'var(--text-3)', cursor:'pointer', fontSize:16, padding:'2px 5px', transition:'color .15s' }}
+              className="icon-btn"
               onMouseEnter={e => e.target.style.color = 'var(--red)'}
-              onMouseLeave={e => e.target.style.color = 'var(--text-3)'}>✕</button>
+              onMouseLeave={e => e.target.style.color = 'var(--text-3)'}>
+              <Icon name="close" size={14} />
+            </button>
           </div>
         )}
       </div>
 
       {/* Dates */}
       {(sprint.start_date || sprint.end_date) && (
-        <div style={{ display:'flex', gap:16, fontSize:12, color:'var(--text-2)', marginBottom:12 }}>
-          {sprint.start_date && <span>📅 {formatShort(sprint.start_date)}</span>}
-          {sprint.end_date   && <span>🏁 {formatShort(sprint.end_date)}</span>}
+        <div style={{ display:'flex', gap:14, fontSize:12, color:'var(--text-2)', marginBottom:11 }}>
+          {sprint.start_date && <span style={{ display:'inline-flex',alignItems:'center',gap:5 }}><Icon name="calendar" size={12} /> {formatShort(sprint.start_date)}</span>}
+          {sprint.end_date   && <span style={{ display:'inline-flex',alignItems:'center',gap:5 }}><Icon name="flag" size={12} /> {formatShort(sprint.end_date)}</span>}
         </div>
       )}
 
       {/* Stats row */}
       <div style={{ display:'flex', gap:14, fontSize:12, color:'var(--text-2)', marginBottom:12 }}>
-        <span>📋 {items.length} items</span>
-        <span>✓ {done} done</span>
-        {pts > 0 && <span>⚡ {pts} pts</span>}
+        <span style={{ display:'inline-flex',alignItems:'center',gap:5 }}><Icon name="layers" size={12} /> {`${items.length} items`}</span>
+        <span style={{ display:'inline-flex',alignItems:'center',gap:5 }}><Icon name="check" size={12} /> {`${done} done`}</span>
+        {pts > 0 && <span style={{ display:'inline-flex',alignItems:'center',gap:5 }}><Icon name="bolt" size={12} /> {`${pts} pts`}</span>}
       </div>
 
       {/* Progress */}
       {items.length > 0 && (
         <>
-          <div style={{ display:'flex', justifyContent:'space-between', marginBottom:5, fontSize:12 }}>
+          <div style={{ display:'flex', justifyContent:'space-between', marginBottom:6, fontSize:12 }}>
             <span style={{ color:'var(--text-2)' }}>Progress</span>
-            <span style={{ fontWeight:600, color: pct === 100 ? 'var(--green)' : 'var(--text)' }}>{pct}%</span>
+            <span style={{ fontWeight:600, color: pct === 100 ? 'var(--green)' : 'var(--text)' }}>{`${pct}%`}</span>
           </div>
-          <div style={{ background:'var(--bg-input)', borderRadius:100, height:5, overflow:'hidden' }}>
-            <div style={{ height:'100%', width:`${pct}%`, background: pct === 100 ? 'linear-gradient(90deg,var(--green),var(--teal))' : 'linear-gradient(90deg,var(--accent),var(--teal))', borderRadius:100, transition:'width .8s cubic-bezier(.22,.68,0,1.2)' }} />
+          <div className="progress-track" style={{ height:5 }}>
+            <div className="progress-fill" style={{ width:`${pct}%`, background: pct === 100 ? 'var(--green)' : undefined }} />
           </div>
         </>
       )}
