@@ -74,6 +74,9 @@ export default function TeamsPage() {
     <div className="page-content" style={{ flex:1, overflowY:'auto', padding:'24px 28px' }}>
       <div className="page-header" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:24 }}>
         <div>
+          <div className="eyebrow a-fadein" style={{ marginBottom:7, display:'flex', alignItems:'center', gap:7 }}>
+            <span className="badge-dot" style={{ background:'var(--accent)' }} /> Collaboration
+          </div>
           <h1 className="a-slidel page-title">Teams</h1>
           <p className="page-subtitle">{`${teams.length} team${teams.length!==1?'s':''}`}</p>
         </div>
@@ -87,9 +90,15 @@ export default function TeamsPage() {
           {[1,2,3].map(i => <div key={i} className="skeleton" style={{ height:160, borderRadius:16 }} />)}
         </div>
       ) : error ? (
-        <div style={{ textAlign:'center', padding:'60px 20px', color:'var(--text-2)' }}>
-          <p style={{ marginBottom:16, fontSize:14 }}>Could not load teams: {error}</p>
-          <button type="button" className="btn-primary" onClick={refresh}>Retry</button>
+        <div className="empty-state a-scale" style={{ maxWidth:440, margin:'0 auto' }}>
+          <div className="empty-icon" style={{ color:'var(--red)', background:'var(--red-soft)', borderColor:'var(--red-border)' }}>
+            <Icon name="alert" size={26} />
+          </div>
+          <h3 className="empty-title">Could not load teams</h3>
+          <p className="empty-desc">{`Could not load teams: ${error}`}</p>
+          <button type="button" className="btn-primary" onClick={refresh}>
+            <Icon name="refresh" size={14} /> Retry
+          </button>
         </div>
       ) : teams.length === 0 ? (
         <div className="empty-state">
@@ -107,12 +116,11 @@ export default function TeamsPage() {
             const done     = tt.filter(t => t.status === 'done').length
             const progress = tt.length ? Math.round(done/tt.length*100) : 0
             return (
-              <div key={team.id} className="card a-fadeup"
-                style={{ animationDelay:`${.04*i}s`, position:'relative' }}>
+              <div key={team.id} className="panel team-card a-fadeup" style={{ animationDelay:`${.04*i}s` }}>
                 {team.owner_id === userId && (
                 <button type="button" onClick={e=>{e.stopPropagation();setDeleteConfirm(team)}} title="Delete team" aria-label={`Delete team ${team.name}`}
                   className="icon-btn"
-                  style={{ position:'absolute', top:12, right:12, zIndex:1 }}
+                  style={{ position:'absolute', top:14, right:12, zIndex:1 }}
                   onMouseEnter={e=>{e.currentTarget.style.color='var(--red)';e.currentTarget.style.background='var(--red-soft)'}}
                   onMouseLeave={e=>{e.currentTarget.style.color='var(--text-3)';e.currentTarget.style.background='none'}}>
                   <Icon name="trash" size={15} />
@@ -130,29 +138,30 @@ export default function TeamsPage() {
                     }
                   }}
                 >
-                  <div style={{ display:'flex', alignItems:'flex-start', gap:13, marginBottom:16, paddingRight:28 }}>
-                    <div style={{
-                      width:42,height:42,borderRadius:10,
-                      background:'var(--surface-elev)',border:'1px solid var(--border)',
-                      display:'flex',alignItems:'center',justifyContent:'center',
-                      color:'var(--accent)',flexShrink:0,
-                    }}>
+                  <div style={{ display:'flex', alignItems:'flex-start', gap:13, padding:'16px 16px 14px', paddingRight:42 }}>
+                    <div className="feature-icon" style={{ width:42, height:42, marginBottom:0 }}>
                       <Icon name="users" size={19} />
                     </div>
                     <div style={{ flex:1, minWidth:0 }}>
                       <h3 style={{ fontSize:15, fontWeight:600, marginBottom:3, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{team.name}</h3>
                       {team.description && <p style={{ fontSize:12, color:'var(--text-2)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{team.description}</p>}
+                      {!team.description && <div className="eyebrow" style={{ fontSize:10 }}>Team workspace</div>}
                     </div>
                   </div>
-                  <div style={{ fontSize:12, color:'var(--text-2)', marginBottom:10 }}>{`${tt.length} tasks · ${done} done`}</div>
-                  <div className="progress-track" style={{ height:4, marginBottom:8 }}>
-                    <div className="progress-fill" style={{ width:`${progress}%` }} />
-                  </div>
-                  <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-                    <span style={{ fontSize:12, color:'var(--text-2)' }}>{`${progress}% complete`}</span>
-                    <span style={{ fontSize:12, color:'var(--accent)', fontWeight:500, display:'inline-flex',alignItems:'center',gap:4 }}>
-                      View <Icon name="arrowR" size={13} />
-                    </span>
+                  <div style={{ padding:'12px 16px 15px', borderTop:'1px solid var(--border-subtle)', background:'var(--surface-input)' }}>
+                    <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', fontSize:12, color:'var(--text-2)', marginBottom:9 }}>
+                      <span>{`${tt.length} tasks · ${done} done`}</span>
+                      <strong style={{ color:'var(--text)', fontWeight:600 }}>{`${progress}%`}</strong>
+                    </div>
+                    <div className="progress-track" style={{ height:5, marginBottom:11 }}>
+                      <div className="progress-fill" style={{ width:`${progress}%` }} />
+                    </div>
+                    <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+                      <span style={{ fontSize:11.5, color:'var(--text-3)' }}>{`${progress}% complete`}</span>
+                      <span style={{ fontSize:12, color:'var(--accent)', fontWeight:600, display:'inline-flex',alignItems:'center',gap:4 }}>
+                        View <Icon name="arrowR" size={13} />
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -289,9 +298,9 @@ function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMem
       {/* Stats */}
       <div style={{ display:'flex', gap:10, marginBottom:16, flexWrap:'wrap' }}>
         {[[teamTasks.length,'Tasks','var(--accent)'],[teamTasks.filter(t=>t.status==='done').length,'Done','var(--green)'],[members.length,'Members','var(--violet)'],[pendingInvites.length,'Pending','var(--amber)']].map(([v,l,c])=>(
-          <div key={l} style={{ flex:1, minWidth:70, padding:'10px 12px', background:'var(--surface-input)', borderRadius:10, textAlign:'center', border:'1px solid var(--border)' }}>
-            <div style={{ fontSize:20, fontWeight:600, letterSpacing:'-.02em', color:c }}>{v}</div>
-            <div style={{ fontSize:11, color:'var(--text-2)', marginTop:2, fontWeight:500 }}>{l}</div>
+          <div key={l} className="stat-tile" style={{ flex:1, minWidth:70, padding:'10px 12px', borderTop:`2px solid ${c}` }}>
+            <div className="stat-tile-value" style={{ fontSize:20, color:c }}>{v}</div>
+            <div className="stat-tile-label">{l}</div>
           </div>
         ))}
       </div>
@@ -318,7 +327,7 @@ function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMem
             const isSelf = sameEmail(m.email, currentEmail)
             const canRemove = m.role !== 'owner' && (isOwner || isSelf)
             return (
-              <div key={m.id} style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 12px', borderRadius:10, border:'1px solid var(--border)', marginBottom:8, background:'var(--surface-input)' }}>
+              <div key={m.id} className="detail-row" style={{ marginBottom:8 }}>
                 <Avatar name={m.username} size={34}/>
                 <div style={{ flex:1, minWidth:0 }}>
                   <div style={{ fontSize:13, fontWeight:600 }}>{`${m.username}${isSelf ? ' (you)' : ''}`}</div>
@@ -367,9 +376,10 @@ function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMem
                 </div>
               </form>
               {inviteResult && (
-                <div className="a-scale" style={{ padding:'12px 14px', borderRadius:12, marginBottom:14,
+                <div className="a-scale" style={{ padding:'12px 14px', borderRadius:10, marginBottom:14,
                   background:inviteResult.email_sent?'var(--green-soft)':'var(--amber-soft)',
-                  border:`1px solid ${inviteResult.email_sent?'var(--green-border)':'var(--amber-border)'}` }}>
+                  border:`1px solid ${inviteResult.email_sent?'var(--green-border)':'var(--amber-border)'}`,
+                  borderLeft:`3px solid ${inviteResult.email_sent?'var(--green)':'var(--amber)'}` }}>
                   <div style={{ fontSize:13, fontWeight:600, marginBottom: inviteResult.email_sent ? 0 : 6, color:inviteResult.email_sent?'var(--green)':'var(--amber)', display:'flex',alignItems:'center',gap:7 }}>
                     <Icon name={inviteResult.email_sent?'checkCircle':'alert'} size={14} />
                     {inviteResult.email_sent ? 'Email sent!' : 'Invitation created, but email could not be sent'}
@@ -386,7 +396,7 @@ function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMem
               {loadingI ? <div className="skeleton" style={{ height:50, borderRadius:10 }}/> : pendingInvites.length===0
                 ? <div style={{ textAlign:'center', padding:20, color:'var(--text-3)', fontSize:13, border:'1px dashed var(--border)', borderRadius:10 }}>No pending invitations</div>
                 : pendingInvites.map(inv=>(
-                  <div key={inv.id} style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 12px', borderRadius:10, border:'1px solid var(--border)', marginBottom:8, background:'var(--surface-input)' }}>
+                  <div key={inv.id} className="detail-row" style={{ marginBottom:8 }}>
                     <Icon name="mail" size={17} style={{ color:'var(--text-3)' }} />
                     <div style={{ flex:1, minWidth:0 }}>
                       <div style={{ fontSize:13, fontWeight:600, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{inv.email}</div>
@@ -422,7 +432,7 @@ function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMem
           {loadingP ? <div className="skeleton" style={{ height:54, borderRadius:10 }}/> : projects.length===0
             ? <div style={{ textAlign:'center', padding:24, color:'var(--text-2)', fontSize:14 }}>No projects yet.</div>
             : projects.map(p=>(
-              <div key={p.id} style={{ display:'flex', alignItems:'center', gap:12, padding:'10px 12px', borderRadius:10, border:'1px solid var(--border)', marginBottom:8, background:'var(--surface-input)' }}>
+              <div key={p.id} className="detail-row" style={{ marginBottom:8 }}>
                 <div aria-hidden="true" style={{ width:34, height:34, borderRadius:9, background:'var(--surface-elev)', border:'1px solid var(--border)', display:'flex', alignItems:'center', justifyContent:'center', color:'var(--accent)', flexShrink:0 }}>
                   <Icon name="folder" size={16} />
                 </div>
@@ -443,7 +453,7 @@ function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMem
             const pri=PRIORITY_CONFIG[t.priority]||PRIORITY_CONFIG.medium
             const sta=STATUS_CONFIG[t.status]||STATUS_CONFIG.todo
             return (
-              <div key={t.id} style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 12px', borderRadius:10, border:'1px solid var(--border)', marginBottom:8, background:'var(--surface-input)' }}>
+              <div key={t.id} className="detail-row" style={{ marginBottom:8 }}>
                 <span className="badge-dot" style={{ background:sta.dot }} />
                 <div style={{ flex:1, fontSize:13, fontWeight:500, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{t.title}</div>
                 <span className="badge" style={{ background:pri.badge, color:pri.color, border:`1px solid ${pri.border}`, flexShrink:0 }}><Icon name={pri.icon} size={11} /> {pri.label}</span>

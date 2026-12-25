@@ -40,38 +40,22 @@ export function ToastProvider({ children }) {
       >
         {toasts.map(t => {
           const tone = t.type === 'error'
-            ? { fg:'var(--red)', border:'var(--red-border)' }
+            ? { fg:'var(--red)', soft:'var(--red-soft)' }
             : t.type === 'warn'
-              ? { fg:'var(--amber)', border:'var(--amber-border)' }
-              : { fg:'var(--green)', border:'var(--green-border)' }
+              ? { fg:'var(--amber)', soft:'var(--amber-soft)' }
+              : { fg:'var(--green)', soft:'var(--green-soft)' }
           return (
           <div key={t.id}
             role={t.type === 'error' ? 'alert' : 'status'}
             aria-live={t.type === 'error' ? 'assertive' : 'polite'}
-            style={{
-              display:'flex', alignItems:'flex-start', gap:11,
-              padding:'12px 14px', borderRadius:12,
-              background:'var(--surface-elev)',
-              border:`1px solid ${tone.border}`,
-              boxShadow:'var(--shadow-lg)',
-              fontSize:13, minWidth:280, maxWidth:420,
-              animation:'toastIn .2s ease',
-              pointerEvents:'auto',
-            }}>
-            <span style={{ color:tone.fg, marginTop:2 }}>
-              <Icon name={t.type==='error'?'alert':t.type==='warn'?'alert':'check'} size={15} />
+            className="toast-item"
+            style={{ '--toast-color':tone.fg, '--toast-soft':tone.soft }}>
+            <span className="toast-icon">
+              <Icon name={t.type==='error'?'alert':t.type==='warn'?'alert':'checkCircle'} size={14} />
             </span>
-            <button
-              type="button"
-              onClick={() => dismiss(t.id)}
-              aria-label="Dismiss notification"
-              style={{
-                flex:1, display:'flex', alignItems:'center',
-                background:'none', border:'none', color:'var(--text)',
-                font:'inherit', textAlign:'left', cursor:'pointer', padding:0,
-              }}
-            >
-              <span style={{ lineHeight:1.5 }}>{t.msg}</span>
+            <span style={{ flex:1, color:'var(--text)', lineHeight:1.5, paddingTop:3 }}>{t.msg}</span>
+            <button type="button" onClick={() => dismiss(t.id)} aria-label="Dismiss notification" className="icon-btn">
+              <Icon name="close" size={14} />
             </button>
           </div>
         )})}

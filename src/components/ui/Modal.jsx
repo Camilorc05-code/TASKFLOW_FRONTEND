@@ -72,7 +72,7 @@ export default function Modal({ open, onClose, title, children, width = 520 }) {
       onClick={e => e.target === e.currentTarget && onClose()}
       style={{
         position:'fixed', inset:0,
-        background:'rgba(4,7,12,.72)', backdropFilter:'blur(6px)',
+        background:'rgba(4,7,12,.78)',
         display:'flex',alignItems:'center',justifyContent:'center',
         zIndex:1000, padding:20, animation:'fadeIn .18s ease',
       }}>
@@ -84,24 +84,21 @@ export default function Modal({ open, onClose, title, children, width = 520 }) {
         aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
         style={{
-          background:'var(--surface)', border:'1px solid var(--border-2)',
+          background:'linear-gradient(180deg,var(--surface-elev) 0%,var(--surface) 8%)',
+          border:'1px solid var(--border-2)',
           borderRadius:16, width:'100%', maxWidth:width,
           maxHeight:'90vh', overflowY:'auto',
           animation:'modalIn .2s ease',
-          boxShadow:'var(--shadow-lg)',
+          boxShadow:'var(--shadow-lg), inset 0 1px 0 var(--hairline)',
           position:'relative', outline:'none',
         }}>
         <div style={{
           display:'flex',alignItems:'center',justifyContent:'space-between',
-          padding:'18px 22px 14px', borderBottom:'1px solid var(--border)',
+          padding:'17px 22px 15px', borderBottom:'1px solid var(--border)',
+          background:'linear-gradient(180deg,rgba(40,53,73,.35),rgba(23,30,43,0))',
         }}>
           <h2 id={titleId} style={{ fontSize:16,fontWeight:600,letterSpacing:'-.015em',color:'var(--text)' }}>{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close dialog"
-            style={{
-              background:'none',border:'none',color:'var(--text-3)',cursor:'pointer',
-              padding:6,borderRadius:'var(--radius)',display:'flex',
-              transition:'color .15s,background .15s',
-            }}
+          <button type="button" onClick={onClose} aria-label="Close dialog" className="icon-btn"
             onMouseEnter={e=>{e.currentTarget.style.color='var(--text)';e.currentTarget.style.background='var(--surface-hover)'}}
             onMouseLeave={e=>{e.currentTarget.style.color='var(--text-3)';e.currentTarget.style.background='none'}}>
             <Icon name="close" size={17} />

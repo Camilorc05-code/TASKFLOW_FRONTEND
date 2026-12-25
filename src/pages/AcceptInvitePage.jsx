@@ -70,10 +70,8 @@ export default function AcceptInvitePage() {
 
         {/* Logo */}
         <div style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:10, marginBottom:28 }}>
-          <div aria-hidden="true" style={{
+          <div aria-hidden="true" className="brand-mark" style={{
             width:36,height:36,borderRadius:10,
-            background:'linear-gradient(180deg,#7C9DFF 0%,var(--accent-2) 100%)',
-            border:'1px solid rgba(255,255,255,.14)',
             display:'flex',alignItems:'center',justifyContent:'center',color:'#fff',
           }}>
             <Icon name="bolt" size={18} strokeWidth={2} />

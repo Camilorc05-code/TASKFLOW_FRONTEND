@@ -105,6 +105,9 @@ export default function BacklogPage() {
       {/* ── Page header ── */}
       <div className="page-header-row" style={{ alignItems:'flex-start', marginBottom:22 }}>
         <div>
+          <div className="eyebrow a-fadein" style={{ marginBottom:7, display:'flex', alignItems:'center', gap:7 }}>
+            <span className="badge-dot" style={{ background:'var(--accent)' }} /> Product planning
+          </div>
           <h1 className="a-slidel page-title">Backlog</h1>
           <p className="page-subtitle" style={{ display:'flex',alignItems:'center',gap:10,flexWrap:'wrap' }}>
             {`${items.length} items · ${sprints.length} sprints · ${totalPts} story points`}
@@ -136,7 +139,7 @@ export default function BacklogPage() {
           [sprints.filter(s=>s.status==='active').length,  'Active Sprints', 'var(--amber)'],
           [totalPts,                                       'Story Points',   'var(--text)'],
         ].map(([v,l,c]) => (
-          <div key={l} className="stat-tile">
+          <div key={l} className="stat-tile" style={{ borderTop:`2px solid ${c}` }}>
             <div className="stat-tile-value" style={{ color:c }}>{v}</div>
             <div className="stat-tile-label">{l}</div>
           </div>

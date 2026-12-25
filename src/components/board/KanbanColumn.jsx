@@ -11,25 +11,18 @@ export default function KanbanColumn({ status, tasks, onEdit, onDelete, onDrop, 
   return (
     <section
       aria-labelledby={labelId}
+      data-status={status}
       onDragOver={e=>{e.preventDefault();setOver(true)}}
       onDragLeave={()=>setOver(false)}
       onDrop={()=>{setOver(false);onDrop(status)}}
-      className={over ? 'col-dragover' : ''}
-      style={{
-        minWidth:290, maxWidth:360, flex:1, display:'flex', flexDirection:'column',
-        background:'var(--surface)', borderRadius:14, border:'1px solid var(--border)',
-        boxShadow:'var(--shadow-sm)', transition:'border-color .15s,background .15s',
-        overflow:'hidden', animation:'fadeIn .2s ease',
-      }}>
-      <div style={{ padding:'14px 15px 12px', borderBottom:`1px solid ${cfg.border}`, background:cfg.badge }}>
+      className={`kanban-col ${over ? 'col-dragover' : ''}`}>
+      <div className="col-head">
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
           <div style={{ display:'flex', alignItems:'center', gap:8 }}>
             <span className="badge-dot" style={{ background:cfg.dot, width:8, height:8 }} />
             <span id={labelId} style={{ fontSize:11.5, fontWeight:600, textTransform:'uppercase', letterSpacing:'.06em', color:cfg.text }}>{cfg.label}</span>
           </div>
-          <span style={{ background:'var(--surface-elev)', color:cfg.text, padding:'2px 9px', borderRadius:6, fontSize:11, fontWeight:600, border:`1px solid ${cfg.border}` }}>
-            {tasks.length}
-          </span>
+          <span className="col-count" style={{ color:cfg.text }}>{tasks.length}</span>
         </div>
       </div>
 
@@ -47,13 +40,14 @@ export default function KanbanColumn({ status, tasks, onEdit, onDelete, onDrop, 
           />
         ))}
         {tasks.length === 0 && (
-          <div style={{ textAlign:'center', padding:'28px 12px', color:'var(--text-3)', fontSize:12.5, border:'1px dashed var(--border)', borderRadius:10, margin:4 }}>
+          <div style={{ textAlign:'center', padding:'28px 12px', color:'var(--text-3)', fontSize:12.5, border:'1px dashed var(--border-2)', borderRadius:10, margin:4, display:'flex', flexDirection:'column', alignItems:'center', gap:8 }}>
+            <Icon name="grip" size={18} style={{ color:'var(--text-3)' }} />
             Drop tasks here
           </div>
         )}
       </div>
 
-      <div style={{ padding:'8px 12px', borderTop:'1px solid var(--border)' }}>
+      <div style={{ padding:'8px 12px', borderTop:'1px solid var(--border)', background:'var(--surface-input)' }}>
         <button type="button" onClick={()=>onAddTask(status)} className="add-column-btn">
           <Icon name="plus" size={14} /> Add task to {cfg.label}
         </button>

@@ -9,10 +9,16 @@ export default function TaskCard({ task, onEdit, onDelete, onStatusChange, dragg
 
   return (
     <article draggable={draggable} onDragStart={onDragStart} className="task-card"
-      style={{ cursor: draggable ? 'grab' : 'default' }}>
+      style={{ cursor: draggable ? 'grab' : 'default', '--task-accent':pri.dot }}>
 
-      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', gap:10, marginBottom:8 }}>
-        <h4 style={{ fontSize:13.5, fontWeight:500, lineHeight:1.45, flex:1, color:'var(--text)' }}>{task.title}</h4>
+      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, marginBottom:8 }}>
+        <span style={{ display:'inline-flex', alignItems:'center', gap:6, fontSize:10.5, color:'var(--text-3)', fontWeight:600, letterSpacing:'.04em' }}>
+          <span style={{ color:pri.color, display:'inline-flex' }}><Icon name={pri.icon} size={11} /></span>
+          #{task.id}
+          <span className="badge" style={{ background:pri.badge, color:pri.color, border:`1px solid ${pri.border}` }}>
+            {pri.label}
+          </span>
+        </span>
         {canManage && (
           <div style={{ display:'flex', gap:2, flexShrink:0 }}>
             <button type="button" onClick={() => onEdit(task)} aria-label={`Edit ${task.title}`}
@@ -29,16 +35,15 @@ export default function TaskCard({ task, onEdit, onDelete, onStatusChange, dragg
         )}
       </div>
 
+      <h4 style={{ fontSize:13.5, fontWeight:600, lineHeight:1.45, color:'var(--text)', marginBottom: task.description ? 7 : 11 }}>{task.title}</h4>
+
       {task.description && (
         <p style={{ fontSize:12, color:'var(--text-2)', lineHeight:1.55, marginBottom:11, display:'-webkit-box', WebkitLineClamp:2, WebkitBoxOrient:'vertical', overflow:'hidden' }}>
           {task.description}
         </p>
       )}
 
-      <div style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap' }}>
-        <span className="badge" style={{ background:pri.badge, color:pri.color, border:`1px solid ${pri.border}` }}>
-          <Icon name={pri.icon} size={11} /> {pri.label}
-        </span>
+      <div style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap', paddingTop:9, borderTop:'1px solid var(--border-subtle)' }}>
         {task.assigned_to && (
           <span className="badge" style={{ background:'var(--surface-input)', color:'var(--text-2)', border:'1px solid var(--border)' }}>
             <Icon name="user" size={11} /> #{task.assigned_to}
@@ -52,7 +57,7 @@ export default function TaskCard({ task, onEdit, onDelete, onStatusChange, dragg
       </div>
 
       {onStatusChange && canManage && (
-        <label style={{ display:'flex', alignItems:'center', gap:7, marginTop:11, paddingTop:10, borderTop:'1px solid var(--border)', fontSize:11, color:'var(--text-3)' }}>
+        <label style={{ display:'flex', alignItems:'center', gap:7, marginTop:10, paddingTop:9, borderTop:'1px solid var(--border)', fontSize:11, color:'var(--text-3)' }}>
           Move to
           <select
             value={task.status}

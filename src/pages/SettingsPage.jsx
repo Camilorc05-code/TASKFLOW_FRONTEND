@@ -14,6 +14,9 @@ export default function SettingsPage() {
   return (
     <div className="page-content" style={{ flex:1, overflowY:'auto', padding:'24px 28px' }}>
       <div style={{ marginBottom:22 }}>
+        <div className="eyebrow a-fadein" style={{ marginBottom:7, display:'flex', alignItems:'center', gap:7 }}>
+          <span className="badge-dot" style={{ background:'var(--accent)' }} /> Account settings
+        </div>
         <h1 className="a-slidel page-title">Settings</h1>
         <p className="page-subtitle">Manage your account</p>
       </div>
@@ -23,6 +26,7 @@ export default function SettingsPage() {
 
         {/* Side nav / tabs */}
         <div className="settings-sidenav card a-fadein" role="tablist" aria-label="Settings sections" style={{ padding:8 }}>
+          <div className="nav-group-label" style={{ marginBottom:6 }}>Preferences</div>
           {[['profile','user','Profile'],['security','lock','Security']].map(([id,icon,label])=>(
             <button key={id} type="button" role="tab" aria-selected={tab===id} onClick={()=>setTab(id)}
               className={`nav-link ${tab===id?'active':''}`}>
@@ -81,14 +85,19 @@ function ProfilePanel({ toast }) {
   }
 
   return (
-    <form className="card" onSubmit={handleSave}>
-      <h2 style={{ fontSize:16,fontWeight:600,letterSpacing:'-.015em',marginBottom:18 }}>Profile</h2>
+    <form className="panel" onSubmit={handleSave}>
+      <div className="panel-header">
+        <div>
+          <div className="panel-title"><Icon name="user" size={16} style={{ color:'var(--accent)' }} /> Profile</div>
+          <div className="panel-sub">Update how you appear in your workspace</div>
+        </div>
+      </div>
+      <div className="panel-body">
 
-      <div style={{
-        display:'flex', alignItems:'center', gap:14, padding:'14px 16px',
-        background:'var(--surface-input)', borderRadius:12, border:'1px solid var(--border)', marginBottom:20,
+      <div className="sidebar-user" style={{
+        display:'flex', alignItems:'center', gap:14, padding:'14px 16px', marginBottom:20,
       }}>
-        <Avatar name={form.username || user} size={48} />
+        <Avatar name={form.username || user} size={48} style={{ boxShadow:'0 0 0 2px var(--surface), 0 0 0 3px var(--border-2)' }} />
         <div style={{ minWidth:0 }}>
           <div style={{ fontSize:15,fontWeight:600,marginBottom:3,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap' }}>
             {form.username || 'Member'}
@@ -122,6 +131,7 @@ function ProfilePanel({ toast }) {
           {loading ? <Spinner size={15} color="#fff" /> : <><Icon name="save" size={14} /> Save Changes</>}
         </button>
       </div>
+      </div>
     </form>
   )
 }
@@ -151,9 +161,14 @@ function SecurityPanel({ toast }) {
   }
 
   return (
-    <form className="card" onSubmit={handleSubmit}>
-      <h2 style={{ fontSize:16,fontWeight:600,letterSpacing:'-.015em',marginBottom:6 }}>Change Password</h2>
-      <p style={{ fontSize:13, color:'var(--text-2)', marginBottom:20, lineHeight:1.5 }}>At least 6 characters.</p>
+    <form className="panel" onSubmit={handleSubmit}>
+      <div className="panel-header">
+        <div>
+          <div className="panel-title"><Icon name="lock" size={16} style={{ color:'var(--accent)' }} /> Change Password</div>
+          <div className="panel-sub">At least 6 characters.</div>
+        </div>
+      </div>
+      <div className="panel-body">
       <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
         <div><label className="label" htmlFor="current-password">Current Password</label>
           <input id="current-password" className="input" type="password" autoComplete="current-password"
@@ -182,7 +197,7 @@ function SecurityPanel({ toast }) {
                 color:ok?'var(--green)':'var(--text-3)',
                 border:`1px solid ${ok?'var(--green-border)':'var(--border)'}`,
               }}>
-                {ok ? <Icon name="check" size={11} /> : '○'} {h}
+                {ok ? <Icon name="check" size={11} /> : <span className="badge-dot" style={{ background:'var(--border-2)' }} />} {h}
               </span>
             ))}
           </div>
@@ -193,6 +208,7 @@ function SecurityPanel({ toast }) {
             {loading?<Spinner size={15} color="#fff"/>:<><Icon name="lock" size={14} /> Update Password</>}
           </button>
         </div>
+      </div>
       </div>
     </form>
   )

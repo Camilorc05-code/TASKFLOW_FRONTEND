@@ -113,6 +113,9 @@ export default function CalendarPage() {
       {/* ── Header ── */}
       <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:16, flexWrap:'wrap', gap:10 }}>
         <div>
+          <div className="eyebrow a-fadein" style={{ marginBottom:6, display:'flex', alignItems:'center', gap:7 }}>
+            <span className="badge-dot" style={{ background:'var(--accent)' }} /> Schedule
+          </div>
           <h1 className="a-slidel page-title" style={isMobile ? { fontSize:20 } : undefined}>Calendar</h1>
           <p className="page-subtitle">{`${events.length} events this month`}</p>
         </div>
@@ -142,7 +145,7 @@ export default function CalendarPage() {
           [totalItems,     'Items',    'var(--amber)'],
           [doneCount,      'Done',     'var(--green)'],
         ].map(([v,l,c]) => (
-          <div key={l} className="stat-tile" style={{ flexShrink:0, minWidth: isMobile ? 76 : 96, padding: isMobile ? '10px 10px' : undefined }}>
+          <div key={l} className="stat-tile" style={{ flexShrink:0, minWidth: isMobile ? 76 : 96, padding: isMobile ? '10px 10px' : undefined, borderTop:`2px solid ${c}` }}>
             <div className="stat-tile-value" style={{ fontSize: isMobile ? 18 : 22, color:c }}>{v}</div>
             <div className="stat-tile-label">{l}</div>
           </div>
@@ -262,8 +265,15 @@ export default function CalendarPage() {
             <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
               {/* Day detail */}
               {selectedDay ? (
-                <div className="card a-scale" style={{ padding:16 }}>
-                  <div style={{ fontSize:14, fontWeight:600, marginBottom:12 }}>{`${MONTHS[month-1]} ${selectedDay.day}`}</div>
+                <section className="panel a-scale">
+                  <div className="panel-header" style={{ padding:'12px 16px' }}>
+                    <div className="panel-title" style={{ fontSize:13 }}>
+                      <Icon name="calendar" size={15} style={{ color:'var(--accent)' }} />
+                      {`${MONTHS[month-1]} ${selectedDay.day}`}
+                    </div>
+                    <span className="col-count" style={{ fontSize:11, padding:'1px 7px' }}>{dayEvents.length}</span>
+                  </div>
+                  <div className="panel-body" style={{ padding:'12px 14px' }}>
                   {dayEvents.length === 0 ? (
                     <div style={{ color:'var(--text-3)', fontSize:13, textAlign:'center', padding:'14px 0' }}>No events</div>
                   ) : dayEvents.map((ev,i) => {
@@ -286,22 +296,32 @@ export default function CalendarPage() {
                       </div>
                     )
                   })}
-                </div>
+                  </div>
+                </section>
               ) : (
-                <div className="card" style={{ padding:16 }}>
-                  <div className="section-label" style={{ marginBottom:12 }}>Legend</div>
-                  {Object.entries(EVENT_CFG).map(([type, cfg]) => (
-                    <div key={type} style={{ display:'flex', alignItems:'center', gap:9, marginBottom:9 }}>
-                      <Icon name={cfg.icon} size={14} style={{ color:cfg.color }} />
-                      <span style={{ fontSize:12.5, color:'var(--text-2)' }}>{cfg.label}</span>
-                    </div>
-                  ))}
-                </div>
+                <section className="panel">
+                  <div className="panel-header" style={{ padding:'12px 16px' }}>
+                    <div className="panel-title" style={{ fontSize:13 }}><Icon name="layers" size={15} style={{ color:'var(--accent)' }} /> Legend</div>
+                  </div>
+                  <div className="panel-body" style={{ padding:'12px 16px' }}>
+                    {Object.entries(EVENT_CFG).map(([type, cfg]) => (
+                      <div key={type} style={{ display:'flex', alignItems:'center', gap:9, marginBottom:9 }}>
+                        <span style={{ width:24, height:24, borderRadius:6, background:cfg.bg, border:`1px solid ${cfg.border}`, display:'inline-flex', alignItems:'center', justifyContent:'center', color:cfg.color }}>
+                          <Icon name={cfg.icon} size={13} />
+                        </span>
+                        <span style={{ fontSize:12.5, color:'var(--text-2)' }}>{cfg.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
               )}
 
               {/* Upcoming */}
-              <div className="card" style={{ padding:16 }}>
-                <div className="section-label" style={{ marginBottom:12 }}>Upcoming</div>
+              <section className="panel">
+                <div className="panel-header" style={{ padding:'12px 16px' }}>
+                  <div className="panel-title" style={{ fontSize:13 }}><Icon name="clock" size={15} style={{ color:'var(--accent)' }} /> Upcoming</div>
+                </div>
+                <div className="panel-body" style={{ padding:'6px 16px 12px' }}>
                 {events
                   .filter(e => { const d=e.date||e.end||''; const t=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`; return d>=t })
                   .sort((a,b)=>(a.date||a.end||'').localeCompare(b.date||b.end||''))
@@ -323,7 +343,8 @@ export default function CalendarPage() {
                     )
                   })}
                 {events.length === 0 && <div style={{ color:'var(--text-3)', fontSize:13 }}>No events</div>}
-              </div>
+                </div>
+              </section>
             </div>
           )}
         </div>
@@ -427,7 +448,7 @@ export default function CalendarPage() {
       {/* ── Event detail modal ── */}
       {selectedEvent && (
         <div onClick={() => setSelectedEvent(null)}
-          style={{ position:'fixed', inset:0, background:'rgba(4,7,12,.72)', backdropFilter:'blur(6px)', display:'flex', alignItems: isMobile ? 'flex-end' : 'center', justifyContent:'center', zIndex:1000, padding: isMobile ? 0 : 20, animation:'fadeIn .18s ease' }}>
+          style={{ position:'fixed', inset:0, background:'rgba(4,7,12,.78)', display:'flex', alignItems: isMobile ? 'flex-end' : 'center', justifyContent:'center', zIndex:1000, padding: isMobile ? 0 : 20, animation:'fadeIn .18s ease' }}>
           <div onClick={e=>e.stopPropagation()} role="dialog" aria-modal="true" aria-label={selectedEvent.title} style={{
             background:'var(--surface)', border:'1px solid var(--border-2)',
             borderRadius: isMobile ? '16px 16px 0 0' : 16,

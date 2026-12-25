@@ -77,8 +77,11 @@ export default function BoardPage() {
     <div style={{ flex:1, overflow:'hidden', display:'flex', flexDirection:'column' }}>
 
       {/* Header */}
-      <div className="page-header" style={{ padding:'22px 28px 18px', display:'flex', alignItems:'center', justifyContent:'space-between', borderBottom:'1px solid var(--border)', flexShrink:0 }}>
+      <div className="page-header" style={{ padding:'20px 28px 16px', display:'flex', alignItems:'center', justifyContent:'space-between', borderBottom:'1px solid var(--border)', background:'var(--sidebar-bg)', flexShrink:0 }}>
         <div>
+          <div className="eyebrow a-fadein" style={{ marginBottom:6, display:'flex', alignItems:'center', gap:7 }}>
+            <span className="badge-dot" style={{ background:'var(--accent)' }} /> Workflow board
+          </div>
           <h1 className="a-slidel page-title">Board</h1>
           <p className="page-subtitle">{`${tasks.length} task${tasks.length === 1 ? '' : 's'} · drag or use the status selector to move cards`}</p>
         </div>
@@ -88,7 +91,7 @@ export default function BoardPage() {
       </div>
 
       {error && (
-        <div role="alert" style={{ margin:'12px 24px 0', padding:'11px 14px', borderRadius:10, background:'var(--red-soft)', border:'1px solid var(--red-border)', color:'var(--red)', fontSize:13, display:'flex', alignItems:'center', gap:10 }}>
+        <div role="alert" className="alert-box" style={{ margin:'12px 24px 0' }}>
           <Icon name="alert" size={16} /> {error} <button type="button" className="btn-ghost" onClick={refresh} style={{ marginLeft:'auto', fontSize:12 }}>Retry</button>
         </div>
       )}
@@ -96,7 +99,7 @@ export default function BoardPage() {
       {/* Columnas — scroll horizontal en móvil */}
       <div className="kanban-board" style={{ flex:1, display:'flex', gap:16, padding:'18px 24px', overflowX:'auto', overflowY:'hidden', WebkitOverflowScrolling:'touch' }}>
         {Object.keys(STATUS_CONFIG).map((status, i) => (
-          <div key={status} className="kanban-col" style={{ flex:1, minWidth:290, maxWidth:340, display:'flex', flexDirection:'column', animationDelay:`${.08*i}s` }}>
+          <div key={status} className="kanban-col-wrap" style={{ animationDelay:`${.08*i}s` }}>
             <KanbanColumn
               status={status}
               tasks={byStatus(status)}

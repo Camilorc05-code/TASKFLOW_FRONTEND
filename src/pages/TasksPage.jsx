@@ -60,6 +60,9 @@ export default function TasksPage() {
 
       <div className="page-header" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20 }}>
         <div>
+          <div className="eyebrow a-fadein" style={{ marginBottom:7, display:'flex', alignItems:'center', gap:7 }}>
+            <span className="badge-dot" style={{ background:'var(--accent)' }} /> Task management
+          </div>
           <h1 className="a-slidel page-title">All Tasks</h1>
           <p className="page-subtitle">{`${filtered.length} of ${tasks.length} tasks`}</p>
         </div>
@@ -123,7 +126,7 @@ export default function TasksPage() {
           const pri = PRIORITY_CONFIG[task.priority] || PRIORITY_CONFIG.medium
           const overdue = isOverdue(task.due_date, task.status)
           return (
-            <div key={task.id} className="task-table-row a-fadein" style={{ animationDelay:`${i*.02}s` }}>
+            <div key={task.id} className="task-table-row a-fadein" style={{ animationDelay:`${i*.02}s`, '--row-accent':pri.dot }}>
 
               {/* Title */}
               <div style={{ alignSelf:'center', minWidth:0 }}>

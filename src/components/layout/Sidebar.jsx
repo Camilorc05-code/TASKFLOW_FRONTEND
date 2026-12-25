@@ -8,6 +8,10 @@ import Avatar from '../ui/Avatar'
 import { storage } from '../../services/storage'
 
 const COLLAPSED_KEY = 'taskflow_sidebar_collapsed'
+const NAV_GROUPS = [
+  { label: 'Workspace', items: NAV_ITEMS.slice(0, 4) },
+  { label: 'Plan & Manage', items: NAV_ITEMS.slice(4) },
+]
 
 export default function Sidebar() {
   const { user, logOut }  = useAuth()
@@ -48,11 +52,8 @@ export default function Sidebar() {
           position:'relative',
         }}>
           <div style={{ display:'flex',alignItems:'center',gap:10,overflow:'hidden' }}>
-            <div style={{
+            <div className="brand-mark" style={{
               width:32,height:32,borderRadius:9,
-              background:'linear-gradient(180deg,#7C9DFF 0%,var(--accent-2) 100%)',
-              border:'1px solid rgba(255,255,255,.14)',
-              boxShadow:'inset 0 1px 0 rgba(255,255,255,.2), 0 2px 8px rgba(61,104,217,.25)',
               display:'flex',alignItems:'center',justifyContent:'center',color:'#fff',flexShrink:0,
             }}>
               <Icon name="bolt" size={17} strokeWidth={2} />
@@ -60,7 +61,7 @@ export default function Sidebar() {
             {!compact && (
               <div style={{ minWidth:0 }}>
                 <div style={{ fontSize:15,fontWeight:650,color:'var(--text)',letterSpacing:'-.02em',lineHeight:1.2 }}>TaskFlow</div>
-                <div style={{ fontSize:10,color:'var(--text-3)',letterSpacing:'.04em' }}>WORKSPACE</div>
+                <div style={{ fontSize:10,color:'var(--text-3)',letterSpacing:'.08em',fontWeight:600 }}>WORKSPACE</div>
               </div>
             )}
           </div>
@@ -90,17 +91,23 @@ export default function Sidebar() {
         </div>
 
         {/* Navigation */}
-        <nav aria-label="Main navigation" style={{ flex:1, padding: compact ? '14px 8px' : '16px 10px', overflowY:'auto' }}>
-          {!compact && <div className="section-label" style={{ padding:'0 11px 10px' }}>Workspace</div>}
-          {NAV_ITEMS.map(item => (
-            <NavLink
-              key={item.id} to={item.path}
-              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-              style={{ justifyContent: compact ? 'center' : 'flex-start' }}
-              title={compact ? item.label : undefined}>
-              <Icon name={item.icon} size={17} />
-              {!compact && item.label}
-            </NavLink>
+        <nav aria-label="Main navigation"
+          className={compact ? 'sidebar-compact' : undefined}
+          style={{ flex:1, padding: compact ? '14px 8px' : '16px 10px', overflowY:'auto' }}>
+          {NAV_GROUPS.map((group, gi) => (
+            <div key={group.label} style={{ marginBottom: gi < NAV_GROUPS.length - 1 ? 14 : 0 }}>
+              {!compact && <div className="nav-group-label">{group.label}</div>}
+              {group.items.map(item => (
+                <NavLink
+                  key={item.id} to={item.path}
+                  className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                  style={{ justifyContent: compact ? 'center' : 'flex-start' }}
+                  title={compact ? item.label : undefined}>
+                  <Icon name={item.icon} size={17} />
+                  {!compact && item.label}
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
 
@@ -116,12 +123,13 @@ export default function Sidebar() {
             </div>
           ) : (
             <>
-              <div style={{ display:'flex',alignItems:'center',gap:10,padding:'8px 10px',borderRadius:'var(--radius)',background:'var(--surface)',border:'1px solid var(--border-subtle)',marginBottom:8 }}>
-                <Avatar name={user} size={30} />
+              <div className="sidebar-user" style={{ display:'flex',alignItems:'center',gap:10,padding:'9px 10px',marginBottom:8 }}>
+                <Avatar name={user} size={30} style={{ boxShadow:'0 0 0 2px var(--surface), 0 0 0 3px var(--border-2)' }} />
                 <div style={{ flex:1,minWidth:0 }}>
-                  <div style={{ fontSize:13,fontWeight:500,color:'var(--text)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap' }}>{user}</div>
+                  <div style={{ fontSize:13,fontWeight:600,color:'var(--text)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap' }}>{user}</div>
                   <div style={{ fontSize:11,color:'var(--text-3)' }}>Workspace member</div>
                 </div>
+                <span className="badge-dot" style={{ background:'var(--green)', boxShadow:'0 0 0 3px var(--green-soft)' }} aria-hidden="true" />
               </div>
               <button className="btn-ghost" onClick={logOut} style={{ width:'100%',fontSize:12,padding:'7px 10px' }}>
                 <Icon name="logout" size={14} /> Sign Out
@@ -165,8 +173,7 @@ export default function Sidebar() {
           </div>
 
           {mobileOpen && (
-            <div aria-hidden="true" onClick={() => setMobileOpen(false)}
-              style={{ position:'fixed',inset:0,background:'rgba(4,6,10,.68)',backdropFilter:'blur(4px)',zIndex:199,animation:'fadeIn .18s ease' }} />
+            <div aria-hidden="true" onClick={() => setMobileOpen(false)} className="drawer-overlay" />
           )}
 
           <aside id="mobile-drawer" aria-label="Menu" aria-hidden={!mobileOpen}

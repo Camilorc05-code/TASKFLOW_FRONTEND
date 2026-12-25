@@ -31,16 +31,15 @@ export default function LandingPage() {
       <nav className="landing-nav" style={{
         position:'fixed',top:0,left:0,right:0,zIndex:100,
         display:'flex',alignItems:'center',justifyContent:'space-between',
-        padding:'14px 40px',backdropFilter:'blur(12px)',
-        background:'rgba(11,14,20,.88)',
-        borderBottom:`1px solid ${scrollY > 20 ? 'var(--border)' : 'var(--border-subtle)'}`,
-        transition:'border-color .2s',
+        padding:'14px 40px',
+        background:'var(--sidebar-bg)',
+        boxShadow: scrollY > 20 ? 'var(--shadow-md)' : 'none',
+        borderBottom:`1px solid ${scrollY > 20 ? 'var(--border-2)' : 'var(--border-subtle)'}`,
+        transition:'border-color .2s,box-shadow .2s',
       }}>
         <div style={{ display:'flex',alignItems:'center',gap:10 }}>
-          <div style={{
+          <div className="brand-mark" style={{
             width:30,height:30,borderRadius:8,
-            background:'linear-gradient(180deg,#7C9DFF 0%,var(--accent-2) 100%)',
-            border:'1px solid rgba(255,255,255,.14)',
             display:'flex',alignItems:'center',justifyContent:'center',color:'#fff',
           }}>
             <Icon name="bolt" size={16} strokeWidth={2} />

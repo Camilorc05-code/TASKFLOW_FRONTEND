@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react'
 import Modal from '../components/ui/Modal'
+import Icon from '../components/ui/Icon'
 
 const ConfirmContext = createContext(null)
 
@@ -49,10 +50,21 @@ export function ConfirmProvider({ children }) {
       >
         {dialog && (
           <div>
-            <p style={{ fontSize:14, lineHeight:1.65, color:'var(--text-2)', marginBottom:22 }}>
-              {dialog.message}
-            </p>
-            <div style={{ display:'flex', gap:10, justifyContent:'flex-end' }}>
+            <div style={{ display:'flex', gap:14, alignItems:'flex-start', marginBottom:22 }}>
+              <div style={{
+                width:38,height:38,borderRadius:10,flexShrink:0,
+                display:'flex',alignItems:'center',justifyContent:'center',
+                background:dialog.danger ? 'var(--red-soft)' : 'var(--accent-soft)',
+                border:`1px solid ${dialog.danger ? 'var(--red-border)' : 'var(--accent-border)'}`,
+                color:dialog.danger ? 'var(--red)' : 'var(--accent)',
+              }}>
+                <Icon name={dialog.danger ? 'alert' : 'info'} size={18} />
+              </div>
+              <p style={{ fontSize:13.5, lineHeight:1.65, color:'var(--text-2)', paddingTop:2 }}>
+                {dialog.message}
+              </p>
+            </div>
+            <div style={{ display:'flex', gap:10, justifyContent:'flex-end', paddingTop:16, borderTop:'1px solid var(--border)' }}>
               <button type="button" className="btn-ghost" onClick={() => close(false)}>
                 {dialog.cancelLabel}
               </button>
