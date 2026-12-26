@@ -16,7 +16,14 @@ export function ToastProvider({ children }) {
 
   const toast = useCallback((msg, type = 'success') => {
     const id = `${Date.now()}-${Math.random()}`
-    setToasts(t => [...t, { id, msg, type }])
+    // Evita que un valor no renderizable (objeto/Exception) rompa el árbol React.
+    let text = ''
+    try {
+      text = typeof msg === 'string' ? msg : (msg?.message ?? String(msg))
+    } catch {
+      text = 'Notification'
+    }
+    setToasts(t => [...t, { id, msg: text, type }])
     const timer = setTimeout(() => dismiss(id), 4500)
     timers.current.set(id, timer)
   }, [dismiss])
@@ -36,6 +43,7 @@ export function ToastProvider({ children }) {
         className="toast-container"
         role="region"
         aria-label="Notifications"
+        translate="no"
         style={{ position:'fixed', top:20, right:20, zIndex:9999, display:'flex', flexDirection:'column', gap:10, pointerEvents:'none' }}
       >
         {toasts.map(t => {

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useToast } from '../context/ToastContext'
 import { useConfirm } from '../context/ConfirmContext'
 import { useTeams } from '../hooks/useTeams'
@@ -16,6 +16,23 @@ import {
   getTeamInvites, cancelTeamInvite, inviteMember,
   getTeamProjects, createTeamProject,
 } from '../services/api'
+
+const EMAIL_ERROR_HINTS = {
+  not_configured: 'Brevo no está configurado en el backend (faltan BREVO_API_KEY o BREVO_SENDER_EMAIL).',
+  rejected: 'Brevo rechazó el envío. Revisá la clave API, el remitente verificado y los límites de la cuenta.',
+  network_error: 'No se pudo conectar con Brevo (error de red o timeout).',
+}
+
+const inviteErrorHint = (code) =>
+  EMAIL_ERROR_HINTS[code] || 'Verificá la configuración de Brevo y reintentá la invitación.'
+
+const inviteCreatedLabel = (value) => {
+  if (!value) return ''
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? ''
+    : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
 
 export default function TeamsPage() {
   const { toast }                         = useToast()
@@ -233,7 +250,9 @@ function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMem
   const [loadingI, setLoadingI]         = useState(false)
   const [inviteEmail, setInviteEmail]   = useState('')
   const [inviting, setInviting]         = useState(false)
+  const invitingRef                     = useRef(false)
   const [inviteResult, setInviteResult] = useState(null)
+  const [inviteListError, setInviteListError] = useState(null)
   const [newProject, setNewProject]     = useState({ name:'', description:'' })
   const [creatingP, setCreatingP]       = useState(false)
 
@@ -243,29 +262,69 @@ function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMem
   const myMembership = members.find(m => sameEmail(m.email, currentEmail))
   const isOwner = team.owner_id === currentUserId || myMembership?.role === 'owner'
 
+  const safeErrorText = (e) => {
+    const msg = typeof e?.message === 'string' ? e.message.trim() : ''
+    return msg || 'Could not complete the request. Please try again.'
+  }
+
   const loadMembers  = useCallback(async () => { setLoadingM(true); try { setMembers(await getTeamMembers(team.id) || []) } catch {} finally { setLoadingM(false) } }, [team.id])
   const loadProjects = useCallback(async () => { setLoadingP(true); try { setProjects(await getTeamProjects(team.id) || []) } catch {} finally { setLoadingP(false) } }, [team.id])
-  const loadInvites  = useCallback(async () => { setLoadingI(true); try { setPendingInvites(await getTeamInvites(team.id) || []) } catch { setPendingInvites([]) } finally { setLoadingI(false) } }, [team.id])
+  const loadInvites  = useCallback(async () => {
+    setLoadingI(true)
+    try {
+      const data = await getTeamInvites(team.id)
+      setPendingInvites(Array.isArray(data) ? data : [])
+      setInviteListError(null)
+    } catch (e) {
+      // Un fallo transitorio no debe borrar las invitaciones ya visibles.
+      setInviteListError(safeErrorText(e))
+    } finally { setLoadingI(false) }
+  }, [team.id])
 
   useEffect(() => { loadMembers(); loadProjects() }, [loadMembers, loadProjects])
   useEffect(() => { if (isOwner) loadInvites() }, [isOwner, loadInvites])
 
   const handleInvite = async (event) => {
     event?.preventDefault()
-    if (!inviteEmail.trim()) { toast('Enter an email', 'warn'); return }
-    setInviting(true); setInviteResult(null)
+    if (invitingRef.current) return
+    const email = String(inviteEmail || '').trim()
+    if (!email) { toast('Enter an email', 'warn'); return }
+
+    // El ref bloquea dobles envíos incluso antes de que React re-renderice.
+    invitingRef.current = true
+    setInviting(true)
+    setInviteResult(null)
     try {
-      const res = await inviteMember(team.id, inviteEmail)
-      setInviteResult(res)
-      toast(res.email_sent ? `Email sent to ${inviteEmail}!` : 'Invite link generated')
-      setInviteEmail(''); loadInvites()
-    } catch (e) { toast(e.message, 'error') }
-    finally { setInviting(false) }
+      const res = await inviteMember(team.id, email)
+      const payload = res && typeof res === 'object' ? res : {}
+      const emailSent = payload.email_sent === true
+      setInviteResult({
+        status: emailSent ? 'sent' : 'created_email_failed',
+        email,
+        reason: emailSent ? null : (typeof payload.email_error === 'string' ? payload.email_error : null),
+      })
+      if (emailSent) {
+        toast(`Email sent to ${email}!`)
+        setInviteEmail('')
+      } else {
+        // La invitación existe, pero nadie recibió el correo: conservamos el
+        // email en el campo para reintentar sin dar a entender que se envió.
+        toast('Invitation created, but email could not be sent', 'warn')
+      }
+      loadInvites()
+    } catch (e) {
+      const text = safeErrorText(e)
+      setInviteResult({ status: 'error', email, message: text })
+      toast(text, 'error')
+    } finally {
+      invitingRef.current = false
+      setInviting(false)
+    }
   }
 
   const handleCancelInvite = async (inviteId) => {
     try { await cancelTeamInvite(team.id, inviteId); toast('Invitation cancelled'); loadInvites() }
-    catch (e) { toast(e.message, 'error') }
+    catch (e) { setInviteListError(safeErrorText(e)); toast(safeErrorText(e), 'error') }
   }
 
   const handleRemove = async (member) => {
@@ -358,49 +417,65 @@ function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMem
 
       {/* Invites */}
       {tab==='invites' && (
-        <div>
+        <div translate="no">
           {!isOwner && !loadingM ? (
             <div style={{ textAlign:'center', padding:24, color:'var(--text-2)', fontSize:14 }}>
               Only the team owner can invite or manage invitations.
             </div>
           ) : (
             <>
-              <form onSubmit={handleInvite} style={{ marginBottom:16 }}>
+              <form onSubmit={handleInvite} aria-busy={inviting} style={{ marginBottom:16 }}>
                 <label className="label" htmlFor="invite-email">Invite by email — anyone, registered or not</label>
                 <div style={{ display:'flex', gap:8 }}>
                   <input id="invite-email" className="input" type="email" placeholder="anyone@example.com" value={inviteEmail}
-                    onChange={e=>setInviteEmail(e.target.value)} style={{ flex:1 }} autoFocus/>
+                    onChange={e=>setInviteEmail(e.target.value)} disabled={inviting} style={{ flex:1 }} autoFocus/>
                   <button type="submit" className="btn-primary" disabled={inviting} style={{ flexShrink:0 }}>
                     {inviting?<Spinner size={15} color="#fff"/>:<><Icon name="send" size={14} /> Send</>}
                   </button>
                 </div>
               </form>
               {inviteResult && (
-                <div className="a-scale" style={{ padding:'12px 14px', borderRadius:10, marginBottom:14,
-                  background:inviteResult.email_sent?'var(--green-soft)':'var(--amber-soft)',
-                  border:`1px solid ${inviteResult.email_sent?'var(--green-border)':'var(--amber-border)'}`,
-                  borderLeft:`3px solid ${inviteResult.email_sent?'var(--green)':'var(--amber)'}` }}>
-                  <div style={{ fontSize:13, fontWeight:600, marginBottom: inviteResult.email_sent ? 0 : 6, color:inviteResult.email_sent?'var(--green)':'var(--amber)', display:'flex',alignItems:'center',gap:7 }}>
-                    <Icon name={inviteResult.email_sent?'checkCircle':'alert'} size={14} />
-                    {inviteResult.email_sent ? 'Email sent!' : 'Invitation created, but email could not be sent'}
+                <div className="a-scale" role="status" aria-live="polite" style={{ padding:'12px 14px', borderRadius:10, marginBottom:14,
+                  background:inviteResult.status==='sent'?'var(--green-soft)':inviteResult.status==='error'?'var(--red-soft)':'var(--amber-soft)',
+                  border:`1px solid ${inviteResult.status==='sent'?'var(--green-border)':inviteResult.status==='error'?'var(--red-border)':'var(--amber-border)'}`,
+                  borderLeft:`3px solid ${inviteResult.status==='sent'?'var(--green)':inviteResult.status==='error'?'var(--red)':'var(--amber)'}` }}>
+                  <div style={{ fontSize:13, fontWeight:600, marginBottom: inviteResult.status==='sent' ? 0 : 6,
+                    color:inviteResult.status==='sent'?'var(--green)':inviteResult.status==='error'?'var(--red)':'var(--amber)',
+                    display:'flex',alignItems:'center',gap:7 }}>
+                    <Icon name={inviteResult.status==='sent'?'checkCircle':'alert'} size={14} />
+                    {inviteResult.status==='sent' ? 'Email sent!'
+                      : inviteResult.status==='error' ? 'Could not send the invitation'
+                      : 'Invitation created, but email could not be sent'}
                   </div>
-                  {!inviteResult.email_sent && (
+                  {inviteResult.status!=='sent' && (
                     <div style={{ fontSize:12, color:'var(--text-2)', lineHeight:1.5 }}>
-                      El enlace de invitación se envía por email por seguridad y no se muestra en pantalla. Verificá la configuración de Brevo y reintentá la invitación.
+                      {inviteResult.status==='error'
+                        ? (inviteResult.message || 'Please try again.')
+                        : <>
+                            El enlace de invitación se envía por email por seguridad y no se muestra en pantalla.{' '}
+                            {inviteErrorHint(inviteResult.reason)} Podés reintentar con el mismo correo.
+                          </>}
                     </div>
                   )}
                   <button type="button" onClick={()=>setInviteResult(null)} style={{ background:'none', border:'none', color:'var(--text-2)', cursor:'pointer', fontSize:12, marginTop:8 }}>Dismiss</button>
                 </div>
               )}
               <div className="section-label" style={{ marginBottom:8 }}>{`Pending (${pendingInvites.length})`}</div>
+              {inviteListError && (
+                <div role="alert" className="alert-box" style={{ marginBottom:10 }}>
+                  <Icon name="alert" size={15} />
+                  <span style={{ flex:1 }}>{`Could not refresh invitations: ${inviteListError}`}</span>
+                  <button type="button" className="btn-ghost" onClick={loadInvites} style={{ fontSize:12 }}>Retry</button>
+                </div>
+              )}
               {loadingI ? <div className="skeleton" style={{ height:50, borderRadius:10 }}/> : pendingInvites.length===0
                 ? <div style={{ textAlign:'center', padding:20, color:'var(--text-3)', fontSize:13, border:'1px dashed var(--border)', borderRadius:10 }}>No pending invitations</div>
                 : pendingInvites.map(inv=>(
-                  <div key={inv.id} className="detail-row" style={{ marginBottom:8 }}>
+                  <div key={inv.id ?? inv.email} className="detail-row" style={{ marginBottom:8 }}>
                     <Icon name="mail" size={17} style={{ color:'var(--text-3)' }} />
                     <div style={{ flex:1, minWidth:0 }}>
                       <div style={{ fontSize:13, fontWeight:600, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{inv.email}</div>
-                      <div style={{ fontSize:11, color:'var(--text-2)' }}>{inv.created_at ? new Date(inv.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric'}) : ''}</div>
+                      <div style={{ fontSize:11, color:'var(--text-2)' }}>{inviteCreatedLabel(inv.created_at)}</div>
                     </div>
                     <span className="badge" style={{ background:'var(--amber-soft)', color:'var(--amber)', border:'var(--amber-border)', fontWeight:600, flexShrink:0 }}>Pending</span>
                     <button type="button" onClick={()=>handleCancelInvite(inv.id)} aria-label={`Cancel invitation for ${inv.email}`}

@@ -81,6 +81,7 @@ export default function Modal({ open, onClose, title, children, width = 520 }) {
         className="modal-box"
         role="dialog"
         aria-modal="true"
+        translate="no"
         aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
         style={{
