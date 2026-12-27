@@ -95,6 +95,8 @@ export const deleteTeam = (id) => apiRequest(`/teams/${id}`, { method: 'DELETE' 
 export const getTeamMembers = (id) => apiRequest(`/teams/${id}/members`)
 export const inviteMember = (teamId, email) => apiRequest(`/teams/${teamId}/invite`, { method: 'POST', body: JSON.stringify({ email: email.trim() }) })
 export const acceptInvite = (token) => apiRequest(`/teams/invites/accept?token=${encodeURIComponent(token)}`, { method: 'POST' })
+export const getInvitePreview = (token) => apiRequest(`/teams/invites/preview?token=${encodeURIComponent(token)}`)
+export const acceptInviteRegistration = (data) => apiRequest('/teams/invites/accept-registration', { method: 'POST', body: JSON.stringify(data) })
 export const removeMember = (teamId, userId) => apiRequest(`/teams/${teamId}/members/${userId}`, { method: 'DELETE' })
 export const getTeamInvites = (teamId) => apiRequest(`/teams/${teamId}/invites`)
 export const cancelTeamInvite = (teamId, inviteId) => apiRequest(`/teams/${teamId}/invites/${inviteId}`, { method: 'DELETE' })
