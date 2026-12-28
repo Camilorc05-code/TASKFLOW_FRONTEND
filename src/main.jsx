@@ -3,7 +3,10 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import ErrorBoundary from './components/ui/ErrorBoundary'
+import { installTranslateGuard } from './utils/translateGuard'
 import './styles/globals.css'
+
+installTranslateGuard()
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <ErrorBoundary>

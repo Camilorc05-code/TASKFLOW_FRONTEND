@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import Icon from './Icon'
 
-export default function Modal({ open, onClose, title, children, width = 520 }) {
+export default function Modal({ open, onClose, title, children, width = 520, titleLiteral = false }) {
   const titleId = useId()
   const boxRef = useRef(null)
   const onCloseRef = useRef(onClose)
@@ -81,7 +81,6 @@ export default function Modal({ open, onClose, title, children, width = 520 }) {
         className="modal-box"
         role="dialog"
         aria-modal="true"
-        translate="no"
         aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
         style={{
@@ -98,7 +97,7 @@ export default function Modal({ open, onClose, title, children, width = 520 }) {
           padding:'17px 22px 15px', borderBottom:'1px solid var(--border)',
           background:'linear-gradient(180deg,rgba(40,53,73,.35),rgba(23,30,43,0))',
         }}>
-          <h2 id={titleId} style={{ fontSize:16,fontWeight:600,letterSpacing:'-.015em',color:'var(--text)' }}>{title}</h2>
+          <h2 id={titleId} translate={titleLiteral ? 'no' : undefined} style={{ fontSize:16,fontWeight:600,letterSpacing:'-.015em',color:'var(--text)' }}>{title}</h2>
           <button type="button" onClick={onClose} aria-label="Close dialog" className="icon-btn"
             onMouseEnter={e=>{e.currentTarget.style.color='var(--text)';e.currentTarget.style.background='var(--surface-hover)'}}
             onMouseLeave={e=>{e.currentTarget.style.color='var(--text-3)';e.currentTarget.style.background='none'}}>

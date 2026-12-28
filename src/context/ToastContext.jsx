@@ -43,7 +43,6 @@ export function ToastProvider({ children }) {
         className="toast-container"
         role="region"
         aria-label="Notifications"
-        translate="no"
         style={{ position:'fixed', top:20, right:20, zIndex:9999, display:'flex', flexDirection:'column', gap:10, pointerEvents:'none' }}
       >
         {toasts.map(t => {

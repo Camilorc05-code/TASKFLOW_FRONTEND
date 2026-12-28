@@ -157,7 +157,7 @@ export default function AcceptInvitePage() {
 
   return (
     <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', background:'var(--bg)', padding:24 }}>
-      <div className="card a-scale" translate="no" style={{ padding:'36px 32px', maxWidth:460, width:'100%', textAlign:'center', boxShadow:'var(--shadow-lg)' }}>
+      <div className="card a-scale" style={{ padding:'36px 32px', maxWidth:460, width:'100%', textAlign:'center', boxShadow:'var(--shadow-lg)' }}>
 
         {/* Logo */}
         <div style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:10, marginBottom:24 }}>
@@ -292,8 +292,8 @@ export default function AcceptInvitePage() {
             </div>
             <h2 style={{ fontSize:19,fontWeight:600,marginBottom:10 }}>Different account signed in</h2>
             <p style={{ color:'var(--text-2)', fontSize:13.5, marginBottom:20, lineHeight:1.6 }}>
-              You are currently signed in as <strong>{currentEmail}</strong>, but this invitation was sent to{' '}
-              <strong>{invitedEmail}</strong>. Sign out and sign in with the invited address to join <strong>{teamLabel}</strong>.
+              You are currently signed in as <strong translate="no">{currentEmail}</strong>, but this invitation was sent to{' '}
+              <strong translate="no">{invitedEmail}</strong>. Sign out and sign in with the invited address to join <strong translate={preview?.team_name ? 'no' : undefined}>{teamLabel}</strong>.
             </p>
             {message && <p style={{ color:'var(--amber)', fontSize:12.5, marginBottom:16 }}>{message}</p>}
             <button type="button" className="btn-primary" onClick={handleSignOut} style={{ width:'100%', justifyContent:'center' }}>

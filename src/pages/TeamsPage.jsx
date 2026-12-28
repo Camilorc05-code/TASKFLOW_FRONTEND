@@ -160,8 +160,8 @@ export default function TeamsPage() {
                       <Icon name="users" size={19} />
                     </div>
                     <div style={{ flex:1, minWidth:0 }}>
-                      <h3 style={{ fontSize:15, fontWeight:600, marginBottom:3, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{team.name}</h3>
-                      {team.description && <p style={{ fontSize:12, color:'var(--text-2)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{team.description}</p>}
+                      <h3 translate="no" style={{ fontSize:15, fontWeight:600, marginBottom:3, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{team.name}</h3>
+                      {team.description && <p translate="no" style={{ fontSize:12, color:'var(--text-2)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{team.description}</p>}
                       {!team.description && <div className="eyebrow" style={{ fontSize:10 }}>Team workspace</div>}
                     </div>
                   </div>
@@ -353,7 +353,7 @@ function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMem
   ]
 
   return (
-    <Modal open onClose={onClose} title={team.name} width={640}>
+    <Modal open onClose={onClose} title={team.name} titleLiteral width={640}>
       {/* Stats */}
       <div style={{ display:'flex', gap:10, marginBottom:16, flexWrap:'wrap' }}>
         {[[teamTasks.length,'Tasks','var(--accent)'],[teamTasks.filter(t=>t.status==='done').length,'Done','var(--green)'],[members.length,'Members','var(--violet)'],[pendingInvites.length,'Pending','var(--amber)']].map(([v,l,c])=>(
@@ -389,8 +389,8 @@ function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMem
               <div key={m.id} className="detail-row" style={{ marginBottom:8 }}>
                 <Avatar name={m.username} size={34}/>
                 <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontSize:13, fontWeight:600 }}>{`${m.username}${isSelf ? ' (you)' : ''}`}</div>
-                  <div style={{ fontSize:11, color:'var(--text-2)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{m.email}</div>
+                  <div translate="no" style={{ fontSize:13, fontWeight:600 }}>{`${m.username}${isSelf ? ' (you)' : ''}`}</div>
+                  <div translate="no" style={{ fontSize:11, color:'var(--text-2)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{m.email}</div>
                 </div>
                 <span className="badge" style={{
                   fontWeight:600, flexShrink:0,
@@ -417,7 +417,7 @@ function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMem
 
       {/* Invites */}
       {tab==='invites' && (
-        <div translate="no">
+        <div>
           {!isOwner && !loadingM ? (
             <div style={{ textAlign:'center', padding:24, color:'var(--text-2)', fontSize:14 }}>
               Only the team owner can invite or manage invitations.
@@ -474,7 +474,7 @@ function TeamDetailModal({ team, tasks, currentEmail, currentUserId, onRemoveMem
                   <div key={inv.id ?? inv.email} className="detail-row" style={{ marginBottom:8 }}>
                     <Icon name="mail" size={17} style={{ color:'var(--text-3)' }} />
                     <div style={{ flex:1, minWidth:0 }}>
-                      <div style={{ fontSize:13, fontWeight:600, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{inv.email}</div>
+                      <div translate="no" style={{ fontSize:13, fontWeight:600, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{inv.email}</div>
                       <div style={{ fontSize:11, color:'var(--text-2)' }}>{inviteCreatedLabel(inv.created_at)}</div>
                     </div>
                     <span className="badge" style={{ background:'var(--amber-soft)', color:'var(--amber)', border:'var(--amber-border)', fontWeight:600, flexShrink:0 }}>Pending</span>
