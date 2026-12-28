@@ -39,10 +39,11 @@ export function ToastProvider({ children }) {
   return (
     <Ctx.Provider value={{ toast }}>
       {children}
+      {/* Sin aria-label traducible: Chrome Translate congela los hijos añadidos dinámicamente
+          dentro de un elemento cuyo atributo accesible ya tradujo (compound unit). */}
       <div
         className="toast-container"
         role="region"
-        aria-label="Notifications"
         style={{ position:'fixed', top:20, right:20, zIndex:9999, display:'flex', flexDirection:'column', gap:10, pointerEvents:'none' }}
       >
         {toasts.map(t => {
